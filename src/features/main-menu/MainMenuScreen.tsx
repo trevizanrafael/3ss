@@ -3,7 +3,9 @@ import { getClubById } from '../../data/clubs';
 import { getCompetitionTheme } from '../../data/world/competitionThemes';
 import { createInitialPlayer } from '../../domains/player/createInitialPlayer';
 import { resolvePrimaryRivalForClub } from '../../domains/rivalry/resolvePrimaryRival';
+import { resolveClubContinentalCompetitionId } from '../../domains/season/championshipDetector';
 import { findClubLeagueIdInWorld } from '../../domains/season/worldSeasonEngine';
+import { TrophyLiftCeremonyModal } from '../../match-3d/ceremony/TrophyLiftCeremonyModal';
 import { PitchArenaModal } from '../../match-3d/ui/PitchArenaModal';
 import { useUiSoundStore } from '../../shared/audio/uiSoundEngine';
 import { GamepadBadge } from '../../shared/gamepad/GamepadBadge';
@@ -25,6 +27,7 @@ export const MainMenuScreen: React.FC = () => {
   const { padConnected, brand } = useGamepadStore();
   const { muted, toggleMuted } = useUiSoundStore();
   const [arenaOpen, setArenaOpen] = useState(false);
+  const [ceremonyShowcaseOpen, setCeremonyShowcaseOpen] = useState(false);
 
   const currentClub = contract ? getClubById(contract.clubId) : null;
   const canContinue = Boolean(hasActiveSave && player && contract && currentClub);
@@ -35,6 +38,14 @@ export const MainMenuScreen: React.FC = () => {
   const sandboxDerby = useMemo(
     () => resolvePrimaryRivalForClub(sandboxClub),
     [sandboxClub],
+  );
+  const continentalCompId = useMemo(
+    () => resolveClubContinentalCompetitionId(sandboxClub),
+    [sandboxClub],
+  );
+  const continentalTheme = useMemo(
+    () => getCompetitionTheme(continentalCompId),
+    [continentalCompId],
   );
 
   const fallbackPlayer = useMemo(
@@ -146,7 +157,7 @@ export const MainMenuScreen: React.FC = () => {
         </div>
 
         {/* Coluna Central (Quando há Carreira Salva): Seu Craque 3D com a Camisa do Clube! */}
-        {canContinue && player && currentClub && !arenaOpen && (
+        {canContinue && player && currentClub && !arenaOpen && !ceremonyShowcaseOpen && (
           <div className="hidden lg:flex lg:col-span-4 h-full min-h-0 flex-col justify-between relative py-1 overflow-hidden">
             <div className="pointer-events-none absolute inset-x-0 top-3 text-center z-0">
               <span className="font-condensed font-extrabold text-[104px] leading-none text-white/[0.045] select-none">
@@ -168,7 +179,7 @@ export const MainMenuScreen: React.FC = () => {
         )}
 
         {/* Coluna Direita: Cards de Ação do Console */}
-        <div className={`${canContinue ? 'lg:col-span-4' : 'lg:col-span-5'} flex flex-col gap-4`}>
+        <div className={`${canContinue ? 'lg:col-span-4' : 'lg:col-span-5'} flex flex-col gap-3`}>
           {canContinue && player && contract && currentClub && (
             <button
               id="menu-continue"
@@ -177,9 +188,9 @@ export const MainMenuScreen: React.FC = () => {
               data-focus-label="ENTRAR NA CARREIRA"
               onClick={() => setScreen('CAREER_HUB')}
               style={{ borderLeftColor: theme.accentPrimary }}
-              className="console-tile console-tile-interactive text-left p-6 border-l-4 cursor-pointer group"
+              className="console-tile console-tile-interactive text-left p-4 xl:p-5 border-l-4 cursor-pointer group"
             >
-              <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center justify-between mb-3">
                 <span
                   className="font-condensed uppercase text-xs tracking-[0.22em] font-bold"
                   style={{ color: theme.accentPrimary }}
@@ -192,7 +203,7 @@ export const MainMenuScreen: React.FC = () => {
               <div className="flex items-center gap-4">
                 <ClubCrest clubId={currentClub.id} size="lg" />
                 <div className="flex-1 min-w-0">
-                  <div className="font-condensed uppercase font-extrabold text-3xl text-[#F5F5F7] truncate leading-none">
+                  <div className="font-condensed uppercase font-extrabold text-2xl xl:text-3xl text-[#F5F5F7] truncate leading-none">
                     {player.fullName}
                   </div>
                   <div className="text-xs text-[#9498A3] mt-1 uppercase tracking-wider truncate">
@@ -211,9 +222,9 @@ export const MainMenuScreen: React.FC = () => {
             data-nav-down="menu-arena"
             data-focus-label="CRIAR NOVO ATLETA"
             onClick={handleNewCareer}
-            className="console-tile console-tile-interactive text-left p-5 border-l-4 border-l-[#565A65] cursor-pointer group"
+            className="console-tile console-tile-interactive text-left p-4 border-l-4 border-l-[#565A65] cursor-pointer group"
           >
-            <div className="flex items-center justify-between mb-1.5">
+            <div className="flex items-center justify-between mb-1">
               <span className="font-condensed uppercase text-xs tracking-[0.22em] text-[#9498A3] group-hover:text-[#F5F5F7] font-bold">
                 {canContinue ? '02 // NOVO SAVE' : '01 // INICIAR CARREIRA'}
               </span>
@@ -222,7 +233,7 @@ export const MainMenuScreen: React.FC = () => {
             <div className="font-condensed uppercase font-extrabold text-2xl text-[#F5F5F7] leading-none">
               NOVA CARREIRA DE JOGADOR
             </div>
-            <div className="text-xs text-[#9498A3] mt-1.5 uppercase tracking-wider">
+            <div className="text-xs text-[#9498A3] mt-1 uppercase tracking-wider">
               ESTREIA AOS 18 ANOS • SELETIVA PROFISSIONAL • 19 LIGAS & COPAS
             </div>
           </button>
@@ -230,12 +241,13 @@ export const MainMenuScreen: React.FC = () => {
           <button
             id="menu-arena"
             data-nav-up="menu-new"
+            data-nav-down="menu-trophy-ceremony"
             data-pad-y="true"
             data-focus-label="JOGAR CLÁSSICO 11v11 AGORA"
             onClick={() => setArenaOpen(true)}
-            className="console-tile console-tile-interactive text-left p-5 border-l-4 border-l-[#2DBE60] cursor-pointer group"
+            className="console-tile console-tile-interactive text-left p-4 border-l-4 border-l-[#2DBE60] cursor-pointer group"
           >
-            <div className="flex items-center justify-between mb-1.5">
+            <div className="flex items-center justify-between mb-1">
               <span className="font-condensed uppercase text-xs tracking-[0.22em] text-[#2DBE60] font-bold">
                 {canContinue
                   ? `03 // CLÁSSICO 11v11 • ${sandboxDerby.derbyName}`
@@ -248,7 +260,7 @@ export const MainMenuScreen: React.FC = () => {
                 <div className="font-condensed uppercase font-extrabold text-2xl text-[#F5F5F7] leading-none truncate">
                   {sandboxClub.shortName} × {sandboxDerby.rivalClub.shortName} (11v11)
                 </div>
-                <div className="text-xs text-[#9498A3] mt-1.5 uppercase tracking-wider truncate">
+                <div className="text-xs text-[#9498A3] mt-1 uppercase tracking-wider truncate">
                   CAMPO REAL 105×68M • FORMAÇÕES TÁTICAS IA • SEU ATLETA
                 </div>
               </div>
@@ -256,6 +268,38 @@ export const MainMenuScreen: React.FC = () => {
                 <ClubCrest clubId={sandboxClub.id} size="sm" />
                 <span className="font-condensed font-extrabold text-xs text-[#565A65]">×</span>
                 <ClubCrest clubId={sandboxDerby.rivalClub.id} size="sm" />
+              </div>
+            </div>
+          </button>
+
+          <button
+            id="menu-trophy-ceremony"
+            data-nav-up="menu-arena"
+            data-pad-x="true"
+            data-focus-label="VER FESTA DO TÍTULO NO ESTÁDIO"
+            onClick={() => setCeremonyShowcaseOpen(true)}
+            className="console-tile console-tile-interactive text-left p-4 border-l-4 border-l-[#FACC15] cursor-pointer group"
+          >
+            <div className="flex items-center justify-between mb-1">
+              <span className="font-condensed uppercase text-xs tracking-[0.22em] text-[#FACC15] font-bold">
+                {canContinue
+                  ? `04 // GLÓRIA CONTINENTAL • ${continentalTheme.shortLabel}`
+                  : `03 // GLÓRIA CONTINENTAL • ${continentalTheme.shortLabel}`}
+              </span>
+              <GamepadBadge action="ALT_X" label="VER TAÇA 3D" />
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="font-condensed uppercase font-extrabold text-xl xl:text-2xl text-[#F5F5F7] leading-none truncate">
+                  FESTA DO TÍTULO ({sandboxClub.shortName})
+                </div>
+                <div className="text-xs text-[#9498A3] mt-1 uppercase tracking-wider truncate">
+                  TAÇA NO {(sandboxClub.stadiumName ?? 'SEU ESTÁDIO').toUpperCase()} • CAPITÃO & FOGOS
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <CompetitionBadge competitionId={continentalCompId} size="sm" showName={false} />
+                <ClubCrest clubId={sandboxClub.id} size="sm" />
               </div>
             </div>
           </button>
@@ -278,6 +322,19 @@ export const MainMenuScreen: React.FC = () => {
           competitionId={activeLeagueId}
           onFinishSession={() => setArenaOpen(false)}
           onCancel={() => setArenaOpen(false)}
+        />
+      )}
+
+      {ceremonyShowcaseOpen && (
+        <TrophyLiftCeremonyModal
+          championClub={sandboxClub}
+          runnerUpClub={sandboxDerby.rivalClub}
+          heroPlayer={player ?? fallbackPlayer}
+          isUserChampion
+          competitionId={continentalCompId}
+          venueHostClub={sandboxClub}
+          isNeutralVenue={false}
+          onClose={() => setCeremonyShowcaseOpen(false)}
         />
       )}
     </div>

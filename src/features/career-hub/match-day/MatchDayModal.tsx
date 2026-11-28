@@ -16,7 +16,12 @@ import {
   resolveInteractiveShootout,
 } from '../../../domains/match-sim/penaltyShootoutEngine';
 import { resolveRivalryMatchContext } from '../../../domains/rivalry/rivalryEngine';
+import {
+  detectMatchChampionshipCeremony,
+  TriggeredChampionshipCeremony,
+} from '../../../domains/season/championshipDetector';
 import { getClubFixtureOnExactDay } from '../../../domains/season/worldSeasonEngine';
+import { TrophyLiftCeremonyModal } from '../../../match-3d/ceremony/TrophyLiftCeremonyModal';
 import { Match11v11ArenaModal } from '../../../match-3d/ui/Match11v11ArenaModal';
 import { GamepadBadge } from '../../../shared/gamepad/GamepadBadge';
 import { NavDirection } from '../../../shared/gamepad/spatialNavigator';
@@ -49,6 +54,8 @@ export const MatchDayModal: React.FC = () => {
   const [result, setResult] = useState<MatchPerformanceResult | null>(null);
   const [lockedVenueInfo, setLockedVenueInfo] = useState<MatchVenueInfo | null>(null);
   const [playing3D, setPlaying3D] = useState(false);
+  const [ceremonyData, setCeremonyData] = useState<TriggeredChampionshipCeremony | null>(null);
+  const [ceremonyOpen, setCeremonyOpen] = useState(false);
 
   useEffect(() => {
     if (!matchModalOpen) return;
@@ -57,6 +64,8 @@ export const MatchDayModal: React.FC = () => {
     setPendingPenMatch(null);
     setLockedVenueInfo(null);
     setPlaying3D(false);
+    setCeremonyData(null);
+    setCeremonyOpen(false);
   }, [matchModalOpen]);
 
   const isPreMatchStage = matchModalOpen && !result && !pendingPenMatch && !playing3D;
@@ -158,10 +167,30 @@ export const MatchDayModal: React.FC = () => {
     ? ` • IDA: ${leg1Info.myShort} ${leg1Info.myGoals}x${leg1Info.oppGoals} ${leg1Info.oppShort}`
     : '';
 
+  const commitAndCheckCeremony = (matchToCommit: MatchPerformanceResult) => {
+    const worldBefore = useCareerStore.getState().worldSeason;
+    const committed = playCurrentMatch(mindset, matchToCommit);
+    if (!committed) return;
+
+    const worldAfter = useCareerStore.getState().worldSeason;
+    const detected = detectMatchChampionshipCeremony({
+      worldBefore,
+      worldAfter,
+      result: committed,
+      venueHostClubId: isNeutralVenue ? myClub.id : homeClub.id,
+      venueStadiumName: neutralVenueInfo?.stadiumName,
+      isNeutralVenue,
+    });
+    if (detected) {
+      setCeremonyData(detected);
+      setCeremonyOpen(true);
+    }
+    setResult(committed);
+  };
+
   const finalizeNinetyMinutesResult = (sim90: MatchPerformanceResult) => {
     if (!liveFixture) {
-      const committed = playCurrentMatch(mindset, sim90);
-      if (committed) setResult(committed);
+      commitAndCheckCeremony(sim90);
       return;
     }
 
@@ -193,8 +222,7 @@ export const MatchDayModal: React.FC = () => {
       return;
     }
 
-    const committed = playCurrentMatch(mindset, simWithAgg);
-    if (committed) setResult(committed);
+    commitAndCheckCeremony(simWithAgg);
   };
 
   const handleLaunch3DMatch = () => {
@@ -271,8 +299,7 @@ export const MatchDayModal: React.FC = () => {
     };
 
     setPendingPenMatch(null);
-    const committed = playCurrentMatch(mindset, fullResult);
-    if (committed) setResult(committed);
+    commitAndCheckCeremony(fullResult);
   };
 
   const handleClose = () => {
@@ -280,6 +307,8 @@ export const MatchDayModal: React.FC = () => {
     setPendingPenMatch(null);
     setResult(null);
     setLockedVenueInfo(null);
+    setCeremonyData(null);
+    setCeremonyOpen(false);
     setMatchModalOpen(false);
   };
 
@@ -386,18 +415,33 @@ export const MatchDayModal: React.FC = () => {
               </button>
             </>
           ) : result ? (
-            <button
-              type="button"
-              data-autofocus="true"
-              data-pad-y="true"
-              data-pad-back="true"
-              onClick={handleClose}
-              style={{ borderLeftColor: theme.accentPrimary }}
-              className="console-btn-primary px-7 py-2.5 text-lg inline-flex items-center gap-2.5 cursor-pointer"
-            >
-              <GamepadBadge action="CONFIRM" darkText />
-              <span>ENCERRAR E VOLTAR À CENTRAL ›</span>
-            </button>
+            <>
+              {ceremonyData && (
+                <button
+                  type="button"
+                  data-focusable="true"
+                  data-pad-x="true"
+                  onClick={() => setCeremonyOpen(true)}
+                  className="px-4 py-2.5 bg-[#19160A] hover:bg-[#26200D] border border-[#FACC15] inline-flex items-center gap-2 font-condensed uppercase font-extrabold text-sm tracking-wider text-[#FACC15] cursor-pointer"
+                >
+                  <GamepadBadge action="ALT_X" />
+                  <span>REVER ENTREGA DA TAÇA</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                data-autofocus="true"
+                data-pad-y="true"
+                data-pad-back="true"
+                onClick={handleClose}
+                style={{ borderLeftColor: theme.accentPrimary }}
+                className="console-btn-primary px-7 py-2.5 text-lg inline-flex items-center gap-2.5 cursor-pointer"
+              >
+                <GamepadBadge action="CONFIRM" darkText />
+                <span>ENCERRAR E VOLTAR À CENTRAL ›</span>
+              </button>
+            </>
           ) : null}
         </div>
       </header>
@@ -596,6 +640,21 @@ export const MatchDayModal: React.FC = () => {
             </div>
           </div>
         </main>
+      )}
+
+      {ceremonyOpen && ceremonyData && (
+        <TrophyLiftCeremonyModal
+          championClub={getClubById(ceremonyData.championClubId)}
+          runnerUpClub={getClubById(ceremonyData.runnerUpClubId)}
+          heroPlayer={player}
+          isUserChampion={ceremonyData.isUserChampion}
+          competitionId={ceremonyData.competitionId}
+          competitionTitle={ceremonyData.competitionTitle}
+          venueHostClub={getClubById(ceremonyData.venueHostClubId)}
+          venueStadiumName={ceremonyData.venueStadiumName}
+          isNeutralVenue={ceremonyData.isNeutralVenue}
+          onClose={() => setCeremonyOpen(false)}
+        />
       )}
     </div>
   );

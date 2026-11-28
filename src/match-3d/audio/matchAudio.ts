@@ -208,6 +208,67 @@ export function playWhistleSfx(doubleWhistle = false): void {
   }
 }
 
+/** Estrondo pirotécnico de fogos e canhões de confete na hora em que o capitão ergue a taça! */
+export function playPyroFireworkBoomSfx(): void {
+  const ctx = ctxOrNull();
+  if (!ctx) return;
+  const t0 = ctx.currentTime;
+
+  for (const delay of [0, 0.22, 0.48]) {
+    const start = t0 + delay;
+    const thump = ctx.createOscillator();
+    const thumpGain = ctx.createGain();
+    thump.type = 'sine';
+    thump.frequency.setValueAtTime(115, start);
+    thump.frequency.exponentialRampToValueAtTime(32, start + 0.36);
+    thumpGain.gain.setValueAtTime(0.16, start);
+    thumpGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.38);
+    thump.connect(thumpGain);
+    thumpGain.connect(ctx.destination);
+    thump.start(start);
+    thump.stop(start + 0.4);
+  }
+}
+
+/** Acorde triunfal de metais (estilo hino de campeão FIFA) na hora da levantada da taça! */
+export function playChampionshipFanfareSfx(): void {
+  const ctx = ctxOrNull();
+  if (!ctx) return;
+  const t0 = ctx.currentTime;
+
+  const notes: [number, number, number][] = [
+    [261.63, 0.0, 0.35], // C4
+    [329.63, 0.18, 0.35], // E4
+    [392.0, 0.36, 0.42], // G4
+    [523.25, 0.62, 1.65], // C5 triunfal sustentado
+    [659.25, 0.62, 1.65], // E5
+    [783.99, 0.62, 1.65], // G5
+  ];
+
+  for (const [freq, delay, dur] of notes) {
+    const start = t0 + delay;
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq, start);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1450, start);
+
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(0.042, start + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + dur + 0.02);
+  }
+}
+
 export interface CrowdAmbienceHandle {
   update: (boxDanger01: number, mutedOrPaused: boolean) => void;
   dispose: () => void;

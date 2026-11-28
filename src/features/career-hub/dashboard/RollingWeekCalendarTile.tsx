@@ -79,13 +79,13 @@ export const RollingWeekCalendarTile: React.FC = () => {
     player && contract ? evaluateNationalCallUp(player, contract.stage, periodStats) : null;
   const todayFixture = contract
     ? getClubFixtureOnExactDay(
-        worldSeason,
-        contract.clubId,
-        contract.stage,
-        calendar.week,
-        calendar.day,
-        callUp,
-      )
+      worldSeason,
+      contract.clubId,
+      contract.stage,
+      calendar.week,
+      calendar.day,
+      callUp,
+    )
     : null;
   const isMatchToday = Boolean(todayFixture);
   const isTrainingDay =
@@ -141,13 +141,13 @@ export const RollingWeekCalendarTile: React.FC = () => {
           : null;
       const fxToday = after.contract
         ? getClubFixtureOnExactDay(
-            after.worldSeason,
-            after.contract.clubId,
-            after.contract.stage,
-            after.calendar.week,
-            after.calendar.day,
-            afterCallUp,
-          )
+          after.worldSeason,
+          after.contract.clubId,
+          after.contract.stage,
+          after.calendar.week,
+          after.calendar.day,
+          afterCallUp,
+        )
         : null;
       const hitTrain =
         after.calendar.week <= 38 &&
@@ -261,11 +261,10 @@ export const RollingWeekCalendarTile: React.FC = () => {
           }
         }}
         style={{ borderTopColor: isSimulating ? '#F5F5F7' : compTheme.accentPrimary }}
-        className={`lg:col-span-8 lg:row-span-4 console-tile border-t-[3px] p-6 flex flex-col justify-between cursor-pointer select-none transition-colors outline-none ${
-          isSimulating
+        className={`lg:col-span-8 lg:row-span-4 console-tile border-t-[3px] p-6 flex flex-col justify-between cursor-pointer select-none transition-colors outline-none ${isSimulating
             ? 'relative z-50 bg-[#14161B] shadow-[0_0_80px_rgba(0,0,0,0.95)]'
             : 'console-tile-interactive'
-        }`}
+          }`}
       >
         {/* Cabeçalho com Tema e Logo Oficial da Competição na Esquerda + Status da Janela + MÊS na Direita */}
         <div className="flex items-center justify-between border-b border-[#242730] pb-3 gap-3">
@@ -463,11 +462,10 @@ export const RollingWeekCalendarTile: React.FC = () => {
                     <div className="h-9 flex items-center justify-center">
                       {cell.isTrainingDay ? (
                         <span
-                          className={`px-2 py-0.5 font-condensed uppercase font-extrabold text-[10px] tracking-widest ${
-                            focusWeight > 0.5 && stopForTraining
+                          className={`px-2 py-0.5 font-condensed uppercase font-extrabold text-[10px] tracking-widest ${focusWeight > 0.5 && stopForTraining
                               ? 'bg-[#C8A45D] text-[#0B0B0D]'
                               : 'bg-[#1E2129] text-[#C8A45D]'
-                          }`}
+                            }`}
                         >
                           TREINO
                         </span>
@@ -532,13 +530,12 @@ export const RollingWeekCalendarTile: React.FC = () => {
                   ? { borderLeftColor: compTheme.accentPrimary }
                   : undefined
               }
-              className={`px-6 py-2.5 font-condensed uppercase font-extrabold text-lg tracking-wider inline-flex items-center gap-2.5 ${
-                isSimulating
+              className={`px-6 py-2.5 font-condensed uppercase font-extrabold text-lg tracking-wider inline-flex items-center gap-2.5 ${isSimulating
                   ? 'bg-[#C94040] text-[#F5F5F7]'
                   : stopForTraining
                     ? 'bg-[#C8A45D] text-[#0B0B0D]'
                     : 'bg-[#F5F5F7] text-[#0B0B0D] border-l-4'
-              }`}
+                }`}
             >
               <GamepadBadge action={isSimulating ? 'BACK' : 'CONFIRM'} darkText={!isSimulating} />
               <span>{actionHeadline}</span>
