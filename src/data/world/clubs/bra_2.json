@@ -514,10 +514,10 @@
         "age": 27
       }
     ],
-    "city": "Athletic Dome",
-    "stadiumName": "Estádio Athletic",
-    "lat": 34.1203,
-    "lng": -109.2848
+    "city": "São João del-Rei",
+    "stadiumName": "Arena Joaquim Portugal",
+    "lat": -21.1322,
+    "lng": -44.2519
   },
   {
     "id": "atletico_goianiense_10357",
@@ -618,10 +618,10 @@
         "age": 26
       }
     ],
-    "city": "Rio de Janeiro",
-    "stadiumName": "Estádio Nilton Santos",
-    "lat": -22.8933,
-    "lng": -43.2923
+    "city": "Ribeirão Preto",
+    "stadiumName": "Estádio Santa Cruz",
+    "lat": -21.2042,
+    "lng": -47.7944
   },
   {
     "id": "novorizontino_18127",
@@ -722,10 +722,10 @@
         "age": 28
       }
     ],
-    "city": "Ponte Preta",
-    "stadiumName": "Estádio Ponte Preta",
-    "lat": -27.6539,
-    "lng": -52.4881
+    "city": "Campinas",
+    "stadiumName": "Moisés Lucarelli",
+    "lat": -22.9114,
+    "lng": -47.0506
   },
   {
     "id": "crb_9970",
@@ -879,9 +879,9 @@
       }
     ],
     "city": "São Bernardo do Campo",
-    "stadiumName": "Estádio São Bernardo",
-    "lat": -23.6939,
-    "lng": -46.565
+    "stadiumName": "Primeiro de Maio",
+    "lat": -23.7028,
+    "lng": -46.5511
   },
   {
     "id": "vila_nova_9973",
@@ -931,7 +931,7 @@
       }
     ],
     "city": "Goiânia",
-    "stadiumName": "OBA",
+    "stadiumName": "Onésio Brasileiro Alvarenga",
     "lat": -16.6634,
     "lng": -49.2392
   },
@@ -983,9 +983,9 @@
       }
     ],
     "city": "Londrina",
-    "stadiumName": "Estádio Londrina",
-    "lat": -23.3103,
-    "lng": -51.1628
+    "stadiumName": "Estádio do Café",
+    "lat": -23.2797,
+    "lng": -51.1683
   },
   {
     "id": "nautico_7633",
@@ -1034,9 +1034,9 @@
         "age": 24
       }
     ],
-    "city": "Náutico",
-    "stadiumName": "Estádio Náutico",
-    "lat": 23.0949,
-    "lng": -82.4594
+    "city": "Recife",
+    "stadiumName": "Estádio dos Aflitos",
+    "lat": -8.0406,
+    "lng": -34.8986
   }
 ]

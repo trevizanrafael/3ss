@@ -151,9 +151,9 @@
       }
     ],
     "city": "Burnley",
-    "stadiumName": "Estádio Burnley",
-    "lat": 53.8,
-    "lng": -2.2333
+    "stadiumName": "Turf Moor",
+    "lat": 53.7892,
+    "lng": -2.2303
   },
   {
     "id": "sheffield_united_398",
@@ -203,9 +203,9 @@
       }
     ],
     "city": "Sheffield",
-    "stadiumName": "Estádio Sheffield United",
-    "lat": 53.383,
-    "lng": -1.4659
+    "stadiumName": "Bramall Lane",
+    "lat": 53.3703,
+    "lng": -1.4708
   },
   {
     "id": "birmingham_city_392",
@@ -255,9 +255,9 @@
       }
     ],
     "city": "Birmingham",
-    "stadiumName": "Estádio Birmingham City",
-    "lat": 52.4814,
-    "lng": -1.8998
+    "stadiumName": "St Andrew's",
+    "lat": 52.4758,
+    "lng": -1.8681
   },
   {
     "id": "southampton_376",
@@ -307,9 +307,9 @@
       }
     ],
     "city": "Southampton",
-    "stadiumName": "Estádio Southampton",
-    "lat": 50.904,
-    "lng": -1.4043
+    "stadiumName": "St Mary's Stadium",
+    "lat": 50.9058,
+    "lng": -1.3911
   },
   {
     "id": "bristol_city_333",
@@ -359,9 +359,9 @@
       }
     ],
     "city": "Bristol",
-    "stadiumName": "Estádio Bristol City",
-    "lat": 51.4552,
-    "lng": -2.5966
+    "stadiumName": "Ashton Gate",
+    "lat": 51.44,
+    "lng": -2.6203
   },
   {
     "id": "middlesbrough_369",
@@ -411,9 +411,9 @@
       }
     ],
     "city": "Middlesbrough",
-    "stadiumName": "Estádio Middlesbrough",
-    "lat": 54.5762,
-    "lng": -1.2348
+    "stadiumName": "Riverside Stadium",
+    "lat": 54.5783,
+    "lng": -1.2169
   },
   {
     "id": "norwich_city_381",
@@ -463,9 +463,9 @@
       }
     ],
     "city": "Norwich",
-    "stadiumName": "Estádio Norwich City",
-    "lat": 52.6278,
-    "lng": 1.2983
+    "stadiumName": "Carrow Road",
+    "lat": 52.6222,
+    "lng": 1.3092
   },
   {
     "id": "queens_park_rangers_334",
@@ -567,9 +567,9 @@
       }
     ],
     "city": "Swansea",
-    "stadiumName": "Estádio Swansea City",
-    "lat": 51.6208,
-    "lng": -3.9432
+    "stadiumName": "Swansea.com Stadium",
+    "lat": 51.6428,
+    "lng": -3.9347
   },
   {
     "id": "west_bromwich_albion_383",
@@ -619,9 +619,9 @@
       }
     ],
     "city": "West Bromwich",
-    "stadiumName": "Estádio West Bromwich Albion",
-    "lat": 52.5187,
-    "lng": -1.9945
+    "stadiumName": "The Hawthorns",
+    "lat": 52.5092,
+    "lng": -1.9639
   },
   {
     "id": "wrexham_352",
@@ -671,9 +671,9 @@
       }
     ],
     "city": "Wrexham",
-    "stadiumName": "Estádio Wrexham",
-    "lat": 53.0466,
-    "lng": -2.9913
+    "stadiumName": "Racecourse Ground",
+    "lat": 53.0519,
+    "lng": -3.0036
   },
   {
     "id": "derby_county_374",
@@ -722,10 +722,10 @@
         "age": 28
       }
     ],
-    "city": "Derby County",
-    "stadiumName": "Estádio Derby County",
-    "lat": 51.04,
-    "lng": -1.11
+    "city": "Derby",
+    "stadiumName": "Pride Park Stadium",
+    "lat": 52.915,
+    "lng": -1.4472
   },
   {
     "id": "millwall_391",
@@ -827,9 +827,9 @@
       }
     ],
     "city": "Portsmouth",
-    "stadiumName": "Estádio Portsmouth",
-    "lat": 50.799,
-    "lng": -1.0913
+    "stadiumName": "Fratton Park",
+    "lat": 50.7964,
+    "lng": -1.0639
   },
   {
     "id": "stoke_city_336",
@@ -879,9 +879,9 @@
       }
     ],
     "city": "Stoke-on-Trent",
-    "stadiumName": "Estádio Stoke City",
-    "lat": 53.0042,
-    "lng": -2.1854
+    "stadiumName": "bet365 Stadium",
+    "lat": 52.9883,
+    "lng": -2.1756
   },
   {
     "id": "watford_395",
@@ -931,9 +931,9 @@
       }
     ],
     "city": "Watford",
-    "stadiumName": "Estádio Watford",
-    "lat": 51.6553,
-    "lng": -0.396
+    "stadiumName": "Vicarage Road",
+    "lat": 51.6497,
+    "lng": -0.4014
   },
   {
     "id": "blackburn_rovers_365",
@@ -983,9 +983,9 @@
       }
     ],
     "city": "Blackburn",
-    "stadiumName": "Estádio Blackburn Rovers",
-    "lat": 53.75,
-    "lng": -2.4833
+    "stadiumName": "Ewood Park",
+    "lat": 53.7286,
+    "lng": -2.4892
   },
   {
     "id": "cardiff_city_347",
@@ -1035,9 +1035,9 @@
       }
     ],
     "city": "Cardiff",
-    "stadiumName": "Estádio Cardiff City",
-    "lat": 51.48,
-    "lng": -3.18
+    "stadiumName": "Cardiff City Stadium",
+    "lat": 51.4728,
+    "lng": -3.2031
   },
   {
     "id": "preston_north_end_394",
@@ -1086,10 +1086,10 @@
         "age": 25
       }
     ],
-    "city": "Preston North End",
-    "stadiumName": "Estádio Preston North End",
-    "lat": 53.02,
-    "lng": -2.87
+    "city": "Preston",
+    "stadiumName": "Deepdale",
+    "lat": 53.7722,
+    "lng": -2.6881
   },
   {
     "id": "charlton_athletic_372",
@@ -1138,10 +1138,10 @@
         "age": 27
       }
     ],
-    "city": "Charlton",
-    "stadiumName": "Estádio Charlton Athletic",
-    "lat": 51.5992,
-    "lng": -2.0564
+    "city": "Londres",
+    "stadiumName": "The Valley",
+    "lat": 51.4864,
+    "lng": 0.0364
   },
   {
     "id": "bolton_wanderers_358",
@@ -1191,9 +1191,9 @@
       }
     ],
     "city": "Bolton",
-    "stadiumName": "Estádio Bolton Wanderers",
-    "lat": 53.5833,
-    "lng": -2.4333
+    "stadiumName": "Toughsheet Community Stadium",
+    "lat": 53.5806,
+    "lng": -2.5356
   },
   {
     "id": "lincoln_city_314",
@@ -1243,8 +1243,8 @@
       }
     ],
     "city": "Lincoln",
-    "stadiumName": "Estádio Lincoln City",
-    "lat": 53.2268,
-    "lng": -0.5379
+    "stadiumName": "Sincil Bank",
+    "lat": 53.2183,
+    "lng": -0.5408
   }
 ]

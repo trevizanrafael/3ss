@@ -254,10 +254,10 @@
         "age": 28
       }
     ],
-    "city": "Académico de Viseu",
-    "stadiumName": "Estádio Académico de Viseu",
-    "lat": 39.97,
-    "lng": -10.78
+    "city": "Viseu",
+    "stadiumName": "Estádio do Fontelo",
+    "lat": 40.6578,
+    "lng": -7.9014
   },
   {
     "id": "c_d_nacional_3472",
@@ -358,10 +358,10 @@
         "age": 21
       }
     ],
-    "city": "Famalicão",
-    "stadiumName": "Estádio FC Famalicao",
-    "lat": 39.5364,
-    "lng": -9.0831
+    "city": "Vila Nova de Famalicão",
+    "stadiumName": "Municipal 22 de Junho",
+    "lat": 41.4014,
+    "lng": -8.5228
   },
   {
     "id": "estoril_12216",
@@ -411,9 +411,9 @@
       }
     ],
     "city": "Estoril",
-    "stadiumName": "Estádio Estoril",
-    "lat": 38.7057,
-    "lng": -9.3977
+    "stadiumName": "António Coimbra da Mota",
+    "lat": 38.7161,
+    "lng": -9.4061
   },
   {
     "id": "maritimo_552",
@@ -514,10 +514,10 @@
         "age": 26
       }
     ],
-    "city": "Casa Piana",
-    "stadiumName": "Estádio Casa Pia",
-    "lat": 38.9833,
-    "lng": 16.7
+    "city": "Lisboa",
+    "stadiumName": "Pina Manique",
+    "lat": 38.7322,
+    "lng": -9.2008
   },
   {
     "id": "rio_ave_3822",
@@ -566,10 +566,10 @@
         "age": 22
       }
     ],
-    "city": "Rio Ave",
-    "stadiumName": "Estádio Rio Ave",
-    "lat": 0.2657,
-    "lng": 6.4995
+    "city": "Vila do Conde",
+    "stadiumName": "Estádio dos Arcos",
+    "lat": 41.3628,
+    "lng": -8.74
   },
   {
     "id": "santa_clara_12215",
@@ -618,10 +618,10 @@
         "age": 28
       }
     ],
-    "city": "Santa Clara",
-    "stadiumName": "Estádio Santa Clara",
-    "lat": 22.4071,
-    "lng": -79.9658
+    "city": "Ponta Delgada",
+    "stadiumName": "Estádio de São Miguel",
+    "lat": 37.7447,
+    "lng": -25.6761
   },
   {
     "id": "vitoria_de_guimaraes_5309",
@@ -723,9 +723,9 @@
       }
     ],
     "city": "Arouca",
-    "stadiumName": "Estádio Arouca",
-    "lat": 40.9306,
-    "lng": -8.2449
+    "stadiumName": "Municipal de Arouca",
+    "lat": 40.9333,
+    "lng": -8.2508
   },
   {
     "id": "gil_vicente_3699",
@@ -774,10 +774,10 @@
         "age": 21
       }
     ],
-    "city": "Gil Vicente",
-    "stadiumName": "Estádio Gil Vicente",
-    "lat": 38.65,
-    "lng": -11.0
+    "city": "Barcelos",
+    "stadiumName": "Cidade de Barcelos",
+    "lat": 41.5514,
+    "lng": -8.6228
   },
   {
     "id": "moreirense_3696",
@@ -826,10 +826,10 @@
         "age": 29
       }
     ],
-    "city": "Moreirense",
-    "stadiumName": "Estádio Moreirense",
-    "lat": 38.87,
-    "lng": -9.02
+    "city": "Moreira de Cónegos",
+    "stadiumName": "Comendador Joaquim de Almeida Freitas",
+    "lat": 41.3781,
+    "lng": -8.3547
   },
   {
     "id": "alverca_21613",
@@ -878,10 +878,10 @@
         "age": 20
       }
     ],
-    "city": "Alverca",
-    "stadiumName": "Estádio Alverca",
-    "lat": 40.7009,
-    "lng": -7.2167
+    "city": "Alverca do Ribatejo",
+    "stadiumName": "Complexo Desportivo FC Alverca",
+    "lat": 38.8981,
+    "lng": -9.0389
   },
   {
     "id": "estrela_21610",
@@ -930,9 +930,9 @@
         "age": 24
       }
     ],
-    "city": "Estrela",
-    "stadiumName": "Estádio Estrela",
-    "lat": 38.2688,
-    "lng": -7.389
+    "city": "Amadora",
+    "stadiumName": "José Gomes",
+    "lat": 38.7522,
+    "lng": -9.2281
   }
 ]

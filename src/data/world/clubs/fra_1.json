@@ -203,9 +203,9 @@
       }
     ],
     "city": "Lille",
-    "stadiumName": "Estádio Lille",
-    "lat": 50.6339,
-    "lng": 3.0551
+    "stadiumName": "Stade Pierre-Mauroy",
+    "lat": 50.6119,
+    "lng": 3.1306
   },
   {
     "id": "lyon_167",
@@ -307,9 +307,9 @@
       }
     ],
     "city": "Nice",
-    "stadiumName": "Estádio Nice",
-    "lat": 43.7031,
-    "lng": 7.2661
+    "stadiumName": "Allianz Riviera",
+    "lat": 43.705,
+    "lng": 7.1925
   },
   {
     "id": "stade_rennais_169",
@@ -358,10 +358,10 @@
         "age": 28
       }
     ],
-    "city": "Stade Rennais",
-    "stadiumName": "Estádio Stade Rennais",
-    "lat": 47.48,
-    "lng": 0.64
+    "city": "Rennes",
+    "stadiumName": "Roazhon Park",
+    "lat": 48.1075,
+    "lng": -1.7128
   },
   {
     "id": "lens_175",
@@ -411,9 +411,9 @@
       }
     ],
     "city": "Lens",
-    "stadiumName": "Estádio Lens",
-    "lat": 50.433,
-    "lng": 2.8279
+    "stadiumName": "Stade Bollaert-Delelis",
+    "lat": 50.4328,
+    "lng": 2.815
   },
   {
     "id": "paris_fc_6851",
@@ -515,9 +515,9 @@
       }
     ],
     "city": "Estrasburgo",
-    "stadiumName": "Estádio Strasbourg",
-    "lat": 48.5839,
-    "lng": 7.7455
+    "stadiumName": "Stade de la Meinau",
+    "lat": 48.56,
+    "lng": 7.755
   },
   {
     "id": "brest_6997",
@@ -567,9 +567,9 @@
       }
     ],
     "city": "Brest",
-    "stadiumName": "Estádio Brest",
-    "lat": 48.3903,
-    "lng": -4.4863
+    "stadiumName": "Stade Francis-Le Blé",
+    "lat": 48.4028,
+    "lng": -4.4617
   },
   {
     "id": "toulouse_179",
@@ -619,9 +619,9 @@
       }
     ],
     "city": "Toulouse",
-    "stadiumName": "Estádio Toulouse",
-    "lat": 43.6043,
-    "lng": 1.4437
+    "stadiumName": "Stadium de Toulouse",
+    "lat": 43.5833,
+    "lng": 1.4342
   },
   {
     "id": "aj_auxerre_172",
@@ -670,10 +670,10 @@
         "age": 23
       }
     ],
-    "city": "AJ Auxerre",
-    "stadiumName": "Estádio AJ Auxerre",
-    "lat": 46.38,
-    "lng": 4.38
+    "city": "Auxerre",
+    "stadiumName": "Stade de l'Abbé-Deschamps",
+    "lat": 47.7867,
+    "lng": 3.5886
   },
   {
     "id": "angers_7868",
@@ -723,9 +723,9 @@
       }
     ],
     "city": "Angers",
-    "stadiumName": "Estádio Angers",
-    "lat": 47.4716,
-    "lng": -0.552
+    "stadiumName": "Stade Raymond Kopa",
+    "lat": 47.4606,
+    "lng": -0.5308
   },
   {
     "id": "le_havre_ac_3236",
@@ -775,9 +775,9 @@
       }
     ],
     "city": "Le Havre",
-    "stadiumName": "Estádio Le Havre AC",
-    "lat": 49.4935,
-    "lng": 0.1079
+    "stadiumName": "Stade Océane",
+    "lat": 49.4989,
+    "lng": 0.1697
   },
   {
     "id": "lorient_273",
@@ -827,9 +827,9 @@
       }
     ],
     "city": "Lorient",
-    "stadiumName": "Estádio Lorient",
-    "lat": 47.7482,
-    "lng": -3.3718
+    "stadiumName": "Stade du Moustoir",
+    "lat": 47.7489,
+    "lng": -3.3694
   },
   {
     "id": "troyes_170",
@@ -879,9 +879,9 @@
       }
     ],
     "city": "Troyes",
-    "stadiumName": "Estádio Troyes",
-    "lat": 48.3007,
-    "lng": 4.0852
+    "stadiumName": "Stade de l'Aube",
+    "lat": 48.3075,
+    "lng": 4.0983
   },
   {
     "id": "le_mans_2697",
@@ -931,8 +931,8 @@
       }
     ],
     "city": "Le Mans",
-    "stadiumName": "Estádio Le Mans",
-    "lat": 48.0021,
-    "lng": 0.2025
+    "stadiumName": "Marie-Marvingt",
+    "lat": 47.9592,
+    "lng": 0.2208
   }
 ]

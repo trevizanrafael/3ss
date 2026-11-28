@@ -462,10 +462,10 @@
         "age": 33
       }
     ],
-    "city": "Nottingham Forest",
-    "stadiumName": "Estádio Nottingham Forest",
-    "lat": 37.3354,
-    "lng": -79.2581
+    "city": "Nottingham",
+    "stadiumName": "City Ground",
+    "lat": 52.94,
+    "lng": -1.1328
   },
   {
     "id": "crystal_palace_384",
@@ -566,10 +566,10 @@
         "age": 28
       }
     ],
-    "city": "AFC Bournemouth",
-    "stadiumName": "Estádio AFC Bournemouth",
-    "lat": 52.36,
-    "lng": -0.89
+    "city": "Bournemouth",
+    "stadiumName": "Vitality Stadium",
+    "lat": 50.7352,
+    "lng": -1.8383
   },
   {
     "id": "brighton_hove_albion_331",
@@ -618,10 +618,10 @@
         "age": 25
       }
     ],
-    "city": "Brighton & Hove",
-    "stadiumName": "Estádio Brighton & Hove Albion",
-    "lat": 52.36,
-    "lng": -3.53
+    "city": "Brighton",
+    "stadiumName": "Amex Stadium",
+    "lat": 50.8616,
+    "lng": -0.0837
   },
   {
     "id": "everton_368",
@@ -827,9 +827,9 @@
       }
     ],
     "city": "Sunderland",
-    "stadiumName": "Estádio Sunderland",
-    "lat": 54.9046,
-    "lng": -1.3822
+    "stadiumName": "Stadium of Light",
+    "lat": 54.9146,
+    "lng": -1.3884
   },
   {
     "id": "leeds_united_357",
@@ -879,9 +879,9 @@
       }
     ],
     "city": "Leeds",
-    "stadiumName": "Estádio Leeds United",
-    "lat": 53.7965,
-    "lng": -1.5478
+    "stadiumName": "Elland Road",
+    "lat": 53.7778,
+    "lng": -1.5722
   },
   {
     "id": "ipswich_town_373",
@@ -931,9 +931,9 @@
       }
     ],
     "city": "Ipswich",
-    "stadiumName": "Estádio Ipswich Town",
-    "lat": 52.0592,
-    "lng": 1.1555
+    "stadiumName": "Portman Road",
+    "lat": 52.055,
+    "lng": 1.1447
   },
   {
     "id": "coventry_city_388",
@@ -983,9 +983,9 @@
       }
     ],
     "city": "Coventry",
-    "stadiumName": "Estádio Coventry City",
-    "lat": 52.4066,
-    "lng": -1.5122
+    "stadiumName": "Coventry Building Society Arena",
+    "lat": 52.4481,
+    "lng": -1.4956
   },
   {
     "id": "hull_city_306",
@@ -1035,8 +1035,8 @@
       }
     ],
     "city": "Kingston upon Hull",
-    "stadiumName": "Estádio Hull City",
-    "lat": 53.7446,
-    "lng": -0.3352
+    "stadiumName": "MKM Stadium",
+    "lat": 53.7461,
+    "lng": -0.3678
   }
 ]

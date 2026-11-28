@@ -47,9 +47,9 @@
       }
     ],
     "city": "Girona",
-    "stadiumName": "Estádio Girona",
-    "lat": 41.9831,
-    "lng": 2.8249
+    "stadiumName": "Montilivi",
+    "lat": 41.9614,
+    "lng": 2.8286
   },
   {
     "id": "mallorca_84",
@@ -98,10 +98,10 @@
         "age": 24
       }
     ],
-    "city": "Maiorca",
-    "stadiumName": "Estádio Mallorca",
-    "lat": 39.6078,
-    "lng": 3.012
+    "city": "Palma de Maiorca",
+    "stadiumName": "Son Moix",
+    "lat": 39.59,
+    "lng": 2.63
   },
   {
     "id": "real_oviedo_92",
@@ -151,9 +151,9 @@
       }
     ],
     "city": "Oviedo",
-    "stadiumName": "Estádio Real Oviedo",
-    "lat": 43.3603,
-    "lng": -5.8448
+    "stadiumName": "Carlos Tartiere",
+    "lat": 43.3608,
+    "lng": -5.8703
   },
   {
     "id": "almeria_6832",
@@ -202,10 +202,10 @@
         "age": 30
       }
     ],
-    "city": "Almeria",
-    "stadiumName": "Estádio Almería",
-    "lat": 36.8381,
-    "lng": -2.4597
+    "city": "Almería",
+    "stadiumName": "UD Almería Stadium",
+    "lat": 36.84,
+    "lng": -2.4353
   },
   {
     "id": "cd_sabadell_11487",
@@ -255,9 +255,9 @@
       }
     ],
     "city": "Sabadell",
-    "stadiumName": "Estádio CD Sabadell",
-    "lat": 41.5433,
-    "lng": 2.1094
+    "stadiumName": "Nova Creu Alta",
+    "lat": 41.5547,
+    "lng": 2.095
   },
   {
     "id": "las_palmas_98",
@@ -307,9 +307,9 @@
       }
     ],
     "city": "Las Palmas",
-    "stadiumName": "Estádio Las Palmas",
-    "lat": 28.1018,
-    "lng": -15.4157
+    "stadiumName": "Estadio Gran Canaria",
+    "lat": 28.1003,
+    "lng": -15.4567
   },
   {
     "id": "leganes_17534",
@@ -359,9 +359,9 @@
       }
     ],
     "city": "Leganés",
-    "stadiumName": "Estádio Leganés",
-    "lat": 40.3272,
-    "lng": -3.7635
+    "stadiumName": "Butarque",
+    "lat": 40.3406,
+    "lng": -3.7608
   },
   {
     "id": "cadiz_3842",
@@ -411,9 +411,9 @@
       }
     ],
     "city": "Cádiz",
-    "stadiumName": "Estádio Cádiz",
-    "lat": 36.5267,
-    "lng": -6.2891
+    "stadiumName": "Nuevo Mirandilla",
+    "lat": 36.5028,
+    "lng": -6.2731
   },
   {
     "id": "real_valladolid_95",
@@ -463,9 +463,9 @@
       }
     ],
     "city": "Valladolid",
-    "stadiumName": "Estádio Real Valladolid",
-    "lat": 41.6554,
-    "lng": -4.7235
+    "stadiumName": "José Zorrilla",
+    "lat": 41.6444,
+    "lng": -4.7611
   },
   {
     "id": "sporting_gijon_3788",
@@ -567,9 +567,9 @@
       }
     ],
     "city": "Albacete",
-    "stadiumName": "Estádio Albacete",
-    "lat": 38.9942,
-    "lng": -1.8564
+    "stadiumName": "Carlos Belmonte",
+    "lat": 38.9811,
+    "lng": -1.8522
   },
   {
     "id": "burgos_12597",
@@ -619,9 +619,9 @@
       }
     ],
     "city": "Burgos",
-    "stadiumName": "Estádio Burgos",
-    "lat": 42.3411,
-    "lng": -3.7018
+    "stadiumName": "El Plantío",
+    "lat": 42.3436,
+    "lng": -3.6819
   },
   {
     "id": "eibar_3752",
@@ -671,9 +671,9 @@
       }
     ],
     "city": "Eibar",
-    "stadiumName": "Estádio Eibar",
-    "lat": 43.1849,
-    "lng": -2.4716
+    "stadiumName": "Ipurua",
+    "lat": 43.1817,
+    "lng": -2.4758
   },
   {
     "id": "eldense_7320",
@@ -722,10 +722,10 @@
         "age": 24
       }
     ],
-    "city": "Eldense",
-    "stadiumName": "Estádio Eldense",
-    "lat": 39.54,
-    "lng": -5.9
+    "city": "Elda",
+    "stadiumName": "Nuevo Pepico Amat",
+    "lat": 38.4694,
+    "lng": -0.7964
   },
   {
     "id": "granada_3747",
@@ -775,9 +775,9 @@
       }
     ],
     "city": "Granada",
-    "stadiumName": "Estádio Granada",
-    "lat": 37.1882,
-    "lng": -3.6067
+    "stadiumName": "Nuevo Los Cármenes",
+    "lat": 37.1528,
+    "lng": -3.5958
   },
   {
     "id": "cordoba_8447",
@@ -826,10 +826,10 @@
         "age": 33
       }
     ],
-    "city": "Córdova",
-    "stadiumName": "Estádio Córdoba",
-    "lat": 37.8916,
-    "lng": -4.7728
+    "city": "Córdoba",
+    "stadiumName": "Nuevo Arcángel",
+    "lat": 37.8722,
+    "lng": -4.7647
   },
   {
     "id": "castellon_4438",
@@ -879,9 +879,9 @@
       }
     ],
     "city": "Castellón de la Plana",
-    "stadiumName": "Estádio Castellón",
-    "lat": 39.9857,
-    "lng": -0.0493
+    "stadiumName": "Castàlia",
+    "lat": 39.9964,
+    "lng": -0.0392
   },
   {
     "id": "ceuta_5404",
@@ -931,9 +931,9 @@
       }
     ],
     "city": "Ceuta",
-    "stadiumName": "Estádio Ceuta",
-    "lat": 35.8892,
-    "lng": -5.3204
+    "stadiumName": "Alfonso Murube",
+    "lat": 35.8886,
+    "lng": -5.3239
   },
   {
     "id": "fc_andorra_20179",
@@ -982,10 +982,10 @@
         "age": 19
       }
     ],
-    "city": "Andorra",
-    "stadiumName": "Estádio FC Andorra",
-    "lat": 40.9766,
-    "lng": -0.4472
+    "city": "Andorra-a-Velha",
+    "stadiumName": "Estadi Nacional",
+    "lat": 42.5047,
+    "lng": 1.5175
   },
   {
     "id": "rc_celta_fortuna_131858",
@@ -1086,10 +1086,10 @@
         "age": 23
       }
     ],
-    "city": "Tenerife",
-    "stadiumName": "Estádio Tenerife",
-    "lat": 28.3298,
-    "lng": -16.5097
+    "city": "Santa Cruz de Tenerife",
+    "stadiumName": "Heliodoro Rodríguez López",
+    "lat": 28.4633,
+    "lng": -16.2606
   },
   {
     "id": "real_sociedad_ii_20983",

@@ -46,10 +46,10 @@
         "age": 31
       }
     ],
-    "city": "Acassuso",
-    "stadiumName": "Estádio Acassuso",
-    "lat": -34.4771,
-    "lng": -58.5018
+    "city": "Boulogne",
+    "stadiumName": "La Quema",
+    "lat": -34.4961,
+    "lng": -58.5678
   },
   {
     "id": "almirante_brown_9740",
@@ -98,10 +98,10 @@
         "age": 21
       }
     ],
-    "city": "Almirante Brown",
-    "stadiumName": "Estádio Almirante Brown",
-    "lat": -34.798,
-    "lng": -58.3844
+    "city": "Isidro Casanova",
+    "stadiumName": "Fragata Presidente Sarmiento",
+    "lat": -34.7003,
+    "lng": -58.5831
   },
   {
     "id": "all_boys_9786",
@@ -150,10 +150,10 @@
         "age": 24
       }
     ],
-    "city": "All Boys",
-    "stadiumName": "Estádio All Boys",
-    "lat": -33.5,
-    "lng": -56.18
+    "city": "Buenos Aires",
+    "stadiumName": "Islas Malvinas",
+    "lat": -34.6169,
+    "lng": -58.4978
   },
   {
     "id": "almagro_2",
@@ -202,10 +202,10 @@
         "age": 29
       }
     ],
-    "city": "Almagro",
-    "stadiumName": "Estádio Almagro",
-    "lat": 38.8894,
-    "lng": -3.7113
+    "city": "José Ingenieros",
+    "stadiumName": "Tres de Febrero",
+    "lat": -34.6147,
+    "lng": -58.5339
   },
   {
     "id": "colon_santa_fe_7",
@@ -306,10 +306,10 @@
         "age": 33
       }
     ],
-    "city": "Agropecuario el Pionero Chapaco",
-    "stadiumName": "Estádio Agropecuario",
-    "lat": -16.9457,
-    "lng": -63.9786
+    "city": "Carlos Casares",
+    "stadiumName": "Ofelia Rosenzuaig",
+    "lat": -35.6267,
+    "lng": -61.3653
   },
   {
     "id": "defensores_de_belgrano_10151",
@@ -411,9 +411,9 @@
       }
     ],
     "city": "Maipú",
-    "stadiumName": "Estádio Deportivo Maipú",
-    "lat": -36.863,
-    "lng": -57.8831
+    "stadiumName": "Omar Higinio Sperdutti",
+    "lat": -32.9772,
+    "lng": -68.7869
   },
   {
     "id": "estudiantes_buenos_aires_17352",
@@ -567,7 +567,7 @@
       }
     ],
     "city": "Rafaela",
-    "stadiumName": "Estádio Atletico Rafaela",
+    "stadiumName": "Nuevo Monumental",
     "lat": -31.2528,
     "lng": -61.4908
   },
@@ -618,10 +618,10 @@
         "age": 24
       }
     ],
-    "city": "Atlanta",
-    "stadiumName": "Estádio Atlanta",
-    "lat": 33.749,
-    "lng": -84.388
+    "city": "Buenos Aires",
+    "stadiumName": "Don León Kolbowski",
+    "lat": -34.5958,
+    "lng": -58.4481
   },
   {
     "id": "chacarita_juniors_6",
@@ -722,10 +722,10 @@
         "age": 32
       }
     ],
-    "city": "Chaco For Ever",
-    "stadiumName": "Estádio Chaco For Ever",
-    "lat": -34.6,
-    "lng": -59.04
+    "city": "Resistencia",
+    "stadiumName": "Juan Alberto García",
+    "lat": -27.4369,
+    "lng": -58.9694
   },
   {
     "id": "colegiales_10149",
@@ -774,10 +774,10 @@
         "age": 30
       }
     ],
-    "city": "Colegiales",
-    "stadiumName": "Estádio Colegiales",
-    "lat": -34.5737,
-    "lng": -58.4492
+    "city": "Munro",
+    "stadiumName": "Libertarios Unidos",
+    "lat": -34.5283,
+    "lng": -58.5236
   },
   {
     "id": "deportivo_madryn_18260",
@@ -827,7 +827,7 @@
       }
     ],
     "city": "Puerto Madryn",
-    "stadiumName": "Estádio Deportivo Madryn",
+    "stadiumName": "Abel Sastre",
     "lat": -42.7685,
     "lng": -65.0383
   },
@@ -982,10 +982,10 @@
         "age": 25
       }
     ],
-    "city": "Central Norte",
-    "stadiumName": "Estádio Central Norte",
-    "lat": -25.6108,
-    "lng": -60.9343
+    "city": "Salta",
+    "stadiumName": "Padre Ernesto Martearena",
+    "lat": -24.8208,
+    "lng": -65.4192
   },
   {
     "id": "deportivo_moron_10154",
@@ -1035,7 +1035,7 @@
       }
     ],
     "city": "Morón",
-    "stadiumName": "Estádio Deportivo Morón",
+    "stadiumName": "Nuevo Francisco Urbano",
     "lat": -34.6512,
     "lng": -58.6221
   }

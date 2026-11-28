@@ -514,10 +514,10 @@
         "age": 36
       }
     ],
-    "city": "Central Córdoba (Santiago del Estero)",
-    "stadiumName": "Estádio Central Córdoba (Santiago del Estero)",
-    "lat": -35.26,
-    "lng": -58.38
+    "city": "Santiago del Estero",
+    "stadiumName": "Único Madre de Ciudades",
+    "lat": -27.7689,
+    "lng": -64.2731
   },
   {
     "id": "independiente_11",
@@ -774,10 +774,10 @@
         "age": 25
       }
     ],
-    "city": "Atlético Tucumán",
-    "stadiumName": "Estádio Atlético Tucumán",
-    "lat": -33.94,
-    "lng": -57.06
+    "city": "San Miguel de Tucumán",
+    "stadiumName": "Monumental José Fierro",
+    "lat": -26.8128,
+    "lng": -65.1992
   },
   {
     "id": "defensa_y_justicia_8950",
@@ -826,10 +826,10 @@
         "age": 31
       }
     ],
-    "city": "Defensa y Justicia",
-    "stadiumName": "Estádio Defensa y Justicia",
-    "lat": -36.58,
-    "lng": -60.58
+    "city": "Florencio Varela",
+    "stadiumName": "Norberto Tomaghello",
+    "lat": -34.8217,
+    "lng": -58.2869
   },
   {
     "id": "estudiantes_de_rio_cuarto_19685",
@@ -1086,10 +1086,10 @@
         "age": 27
       }
     ],
-    "city": "Barracas Central",
-    "stadiumName": "Estádio Barracas Central",
-    "lat": -32.84,
-    "lng": -57.5
+    "city": "Buenos Aires",
+    "stadiumName": "Claudio Chiqui Tapia",
+    "lat": -34.6458,
+    "lng": -58.3936
   },
   {
     "id": "gimnasia_la_plata_9",
@@ -1294,10 +1294,10 @@
         "age": 24
       }
     ],
-    "city": "Platense",
-    "stadiumName": "Estádio Platense",
-    "lat": -33.28,
-    "lng": -56.18
+    "city": "Vicente López",
+    "stadiumName": "Ciudad de Vicente López",
+    "lat": -34.5403,
+    "lng": -58.4814
   },
   {
     "id": "tigre_7767",
@@ -1346,10 +1346,10 @@
         "age": 28
       }
     ],
-    "city": "Tigre",
-    "stadiumName": "Estádio Tigre",
-    "lat": -34.426,
-    "lng": -58.5796
+    "city": "Victoria",
+    "stadiumName": "José Dellagiovanna",
+    "lat": -34.4494,
+    "lng": -58.5422
   },
   {
     "id": "aldosivi_9739",
@@ -1398,10 +1398,10 @@
         "age": 27
       }
     ],
-    "city": "Aldosivi",
-    "stadiumName": "Estádio Aldosivi",
-    "lat": -32.62,
-    "lng": -56.18
+    "city": "Mar del Plata",
+    "stadiumName": "José María Minella",
+    "lat": -38.0178,
+    "lng": -57.5819
   },
   {
     "id": "deportivo_riestra_17702",
@@ -1450,10 +1450,10 @@
         "age": 25
       }
     ],
-    "city": "Riestra y San Cristóbal",
-    "stadiumName": "Estádio Deportivo Riestra",
-    "lat": 43.4493,
-    "lng": -6.6818
+    "city": "Buenos Aires",
+    "stadiumName": "Guillermo Laza",
+    "lat": -34.6542,
+    "lng": -58.4425
   },
   {
     "id": "sarmiento_junin_10158",
@@ -1502,10 +1502,10 @@
         "age": 25
       }
     ],
-    "city": "Sarmiento (Junín)",
-    "stadiumName": "Estádio Sarmiento (Junín)",
-    "lat": -32.84,
-    "lng": -58.82
+    "city": "Junín",
+    "stadiumName": "Eva Perón",
+    "lat": -34.5858,
+    "lng": -60.9297
   },
   {
     "id": "union_santa_fe_20",

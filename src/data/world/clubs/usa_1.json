@@ -99,9 +99,9 @@
       }
     ],
     "city": "Cincinnati",
-    "stadiumName": "Estádio FC Cincinnati",
-    "lat": 39.1271,
-    "lng": -84.5144
+    "stadiumName": "TQL Stadium",
+    "lat": 39.1114,
+    "lng": -84.5222
   },
   {
     "id": "la_galaxy_187",
@@ -254,10 +254,10 @@
         "age": 29
       }
     ],
-    "city": "Vancouver Whitecaps",
-    "stadiumName": "Estádio Vancouver Whitecaps",
-    "lat": 39.38,
-    "lng": -100.55
+    "city": "Vancouver",
+    "stadiumName": "BC Place",
+    "lat": 49.2767,
+    "lng": -123.1119
   },
   {
     "id": "atlanta_united_fc_18418",
@@ -359,9 +359,9 @@
       }
     ],
     "city": "Charlotte",
-    "stadiumName": "Estádio Charlotte FC",
-    "lat": 35.2271,
-    "lng": -80.8431
+    "stadiumName": "Bank of America Stadium",
+    "lat": 35.2258,
+    "lng": -80.8528
   },
   {
     "id": "chicago_fire_fc_182",
@@ -410,10 +410,10 @@
         "age": 27
       }
     ],
-    "city": "Chicago Fire",
-    "stadiumName": "Estádio Chicago Fire FC",
-    "lat": 41.36,
-    "lng": -100.33
+    "city": "Chicago",
+    "stadiumName": "Soldier Field",
+    "lat": 41.8623,
+    "lng": -87.6167
   },
   {
     "id": "d_c_united_193",
@@ -462,10 +462,10 @@
         "age": 24
       }
     ],
-    "city": "D.C",
-    "stadiumName": "Estádio D.C. United",
-    "lat": 39.6,
-    "lng": -97.25
+    "city": "Washington, D.C.",
+    "stadiumName": "Audi Field",
+    "lat": 38.8689,
+    "lng": -77.0128
   },
   {
     "id": "minnesota_united_fc_17362",
@@ -514,10 +514,10 @@
         "age": 28
       }
     ],
-    "city": "Minnesota",
-    "stadiumName": "Estádio Minnesota United FC",
-    "lat": 31.3118,
-    "lng": -83.9102
+    "city": "Saint Paul",
+    "stadiumName": "Allianz Field",
+    "lat": 44.9531,
+    "lng": -93.165
   },
   {
     "id": "new_england_revolution_189",
@@ -566,10 +566,10 @@
         "age": 26
       }
     ],
-    "city": "New England Revolution",
-    "stadiumName": "Estádio New England Revolution",
-    "lat": 40.48,
-    "lng": -97.25
+    "city": "Foxborough",
+    "stadiumName": "Gillette Stadium",
+    "lat": 42.0909,
+    "lng": -71.2643
   },
   {
     "id": "portland_timbers_9723",
@@ -618,10 +618,10 @@
         "age": 29
       }
     ],
-    "city": "Portland Timbers",
-    "stadiumName": "Estádio Portland Timbers",
-    "lat": 40.48,
-    "lng": -97.25
+    "city": "Portland",
+    "stadiumName": "Providence Park",
+    "lat": 45.5214,
+    "lng": -122.6917
   },
   {
     "id": "san_diego_fc_22529",
@@ -671,9 +671,9 @@
       }
     ],
     "city": "San Diego",
-    "stadiumName": "Estádio San Diego FC",
-    "lat": 32.7157,
-    "lng": -117.1647
+    "stadiumName": "Snapdragon Stadium",
+    "lat": 32.7844,
+    "lng": -117.1228
   },
   {
     "id": "austin_fc_20906",
@@ -723,9 +723,9 @@
       }
     ],
     "city": "Austin",
-    "stadiumName": "Estádio Austin FC",
-    "lat": 30.2672,
-    "lng": -97.7431
+    "stadiumName": "Q2 Stadium",
+    "lat": 30.3878,
+    "lng": -97.7194
   },
   {
     "id": "colorado_rapids_184",
@@ -774,10 +774,10 @@
         "age": 27
       }
     ],
-    "city": "Colorado Rapids",
-    "stadiumName": "Estádio Colorado Rapids",
-    "lat": 40.7,
-    "lng": -98.35
+    "city": "Commerce City",
+    "stadiumName": "Dick's Sporting Goods Park",
+    "lat": 39.8056,
+    "lng": -104.8919
   },
   {
     "id": "columbus_crew_183",
@@ -931,9 +931,9 @@
       }
     ],
     "city": "Nashville",
-    "stadiumName": "Estádio Nashville SC",
-    "lat": 36.1659,
-    "lng": -86.7844
+    "stadiumName": "GEODIS Park",
+    "lat": 36.1303,
+    "lng": -86.7664
   },
   {
     "id": "new_york_city_fc_17606",
@@ -1035,9 +1035,9 @@
       }
     ],
     "city": "Orlando",
-    "stadiumName": "Estádio Orlando City SC",
-    "lat": 28.5383,
-    "lng": -81.3792
+    "stadiumName": "Inter&Co Stadium",
+    "lat": 28.5411,
+    "lng": -81.3892
   },
   {
     "id": "philadelphia_union_10739",
@@ -1138,10 +1138,10 @@
         "age": 35
       }
     ],
-    "city": "Salt Lake City",
-    "stadiumName": "Estádio Real Salt Lake",
-    "lat": 40.7608,
-    "lng": -111.8911
+    "city": "Sandy",
+    "stadiumName": "America First Field",
+    "lat": 40.5828,
+    "lng": -111.8933
   },
   {
     "id": "san_jose_earthquakes_191",
@@ -1190,10 +1190,10 @@
         "age": 28
       }
     ],
-    "city": "San Jose Earthquakes",
-    "stadiumName": "Estádio San Jose Earthquakes",
-    "lat": 38.5,
-    "lng": -100.11
+    "city": "San Jose",
+    "stadiumName": "PayPal Park",
+    "lat": 37.3514,
+    "lng": -121.925
   },
   {
     "id": "sporting_kansas_city_186",
@@ -1294,10 +1294,10 @@
         "age": 29
       }
     ],
-    "city": "Houston Dynamo",
-    "stadiumName": "Estádio Houston Dynamo FC",
-    "lat": 39.6,
-    "lng": -98.57
+    "city": "Houston",
+    "stadiumName": "Shell Energy Stadium",
+    "lat": 29.7522,
+    "lng": -95.3522
   },
   {
     "id": "st_louis_city_sc_21812",
@@ -1346,10 +1346,10 @@
         "age": 25
       }
     ],
-    "city": "Saint Louis",
-    "stadiumName": "Estádio St. Louis CITY SC",
-    "lat": 38.6273,
-    "lng": -90.1979
+    "city": "St. Louis",
+    "stadiumName": "Energizer Park",
+    "lat": 38.6311,
+    "lng": -90.2106
   },
   {
     "id": "toronto_fc_7318",
@@ -1399,9 +1399,9 @@
       }
     ],
     "city": "Toronto",
-    "stadiumName": "Estádio Toronto FC",
-    "lat": 40.4642,
-    "lng": -80.6009
+    "stadiumName": "BMO Field",
+    "lat": 43.6333,
+    "lng": -79.4186
   },
   {
     "id": "fc_dallas_185",
@@ -1450,10 +1450,10 @@
         "age": 24
       }
     ],
-    "city": "Dallas",
-    "stadiumName": "Estádio FC Dallas",
-    "lat": 32.7831,
-    "lng": -96.8067
+    "city": "Frisco",
+    "stadiumName": "Toyota Stadium",
+    "lat": 33.1544,
+    "lng": -96.8353
   },
   {
     "id": "cf_montreal_9720",
@@ -1503,9 +1503,9 @@
       }
     ],
     "city": "Montreal",
-    "stadiumName": "Estádio CF Montréal",
-    "lat": 46.428,
-    "lng": -90.246
+    "stadiumName": "Stade Saputo",
+    "lat": 45.5631,
+    "lng": -73.5525
   },
   {
     "id": "red_bull_new_york_190",
@@ -1554,9 +1554,9 @@
         "age": 28
       }
     ],
-    "city": "Red Bull New York",
-    "stadiumName": "Estádio Red Bull New York",
-    "lat": 38.72,
-    "lng": -100.77
+    "city": "Harrison",
+    "stadiumName": "Sports Illustrated Stadium",
+    "lat": 40.7369,
+    "lng": -74.1503
   }
 ]

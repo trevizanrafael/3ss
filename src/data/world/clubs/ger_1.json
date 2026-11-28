@@ -202,10 +202,10 @@
         "age": 30
       }
     ],
-    "city": "Eintracht Frankfurt",
-    "stadiumName": "Estádio Eintracht Frankfurt",
-    "lat": 52.26,
-    "lng": 10.67
+    "city": "Frankfurt",
+    "stadiumName": "Deutsche Bank Park",
+    "lat": 50.0686,
+    "lng": 8.6456
   },
   {
     "id": "rb_leipzig_11420",
@@ -254,10 +254,10 @@
         "age": 28
       }
     ],
-    "city": "RB Leipzig",
-    "stadiumName": "Estádio RB Leipzig",
-    "lat": 53.36,
-    "lng": 10.67
+    "city": "Leipzig",
+    "stadiumName": "Red Bull Arena",
+    "lat": 51.3458,
+    "lng": 12.3483
   },
   {
     "id": "vfb_stuttgart_134",
@@ -306,10 +306,10 @@
         "age": 27
       }
     ],
-    "city": "Estugarda",
-    "stadiumName": "Estádio VfB Stuttgart",
-    "lat": 48.7823,
-    "lng": 9.177
+    "city": "Stuttgart",
+    "stadiumName": "MHPArena",
+    "lat": 48.7922,
+    "lng": 9.2319
   },
   {
     "id": "fc_cologne_122",
@@ -358,10 +358,10 @@
         "age": 25
       }
     ],
-    "city": "Cologne",
-    "stadiumName": "Estádio FC Cologne",
-    "lat": 45.5786,
-    "lng": 9.9418
+    "city": "Colônia",
+    "stadiumName": "RheinEnergieStadion",
+    "lat": 50.9336,
+    "lng": 6.875
   },
   {
     "id": "borussia_monchengladbach_268",
@@ -411,9 +411,9 @@
       }
     ],
     "city": "Mönchengladbach",
-    "stadiumName": "Estádio Borussia Mönchengladbach",
-    "lat": 51.1854,
-    "lng": 6.4417
+    "stadiumName": "Borussia-Park",
+    "lat": 51.1747,
+    "lng": 6.3856
   },
   {
     "id": "mainz_2950",
@@ -462,10 +462,10 @@
         "age": 30
       }
     ],
-    "city": "Mogúncia",
-    "stadiumName": "Estádio Mainz",
-    "lat": 49.9819,
-    "lng": 8.2801
+    "city": "Mainz",
+    "stadiumName": "Mewa Arena",
+    "lat": 49.9842,
+    "lng": 8.2244
   },
   {
     "id": "sc_freiburg_126",
@@ -514,10 +514,10 @@
         "age": 23
       }
     ],
-    "city": "Freiburg im Breisgau",
-    "stadiumName": "Estádio SC Freiburg",
-    "lat": 47.9959,
-    "lng": 7.8522
+    "city": "Freiburg",
+    "stadiumName": "Europa-Park Stadion",
+    "lat": 48.0211,
+    "lng": 7.8297
   },
   {
     "id": "werder_bremen_137",
@@ -566,10 +566,10 @@
         "age": 25
       }
     ],
-    "city": "Werder Bremen",
-    "stadiumName": "Estádio Werder Bremen",
-    "lat": 51.16,
-    "lng": 8.47
+    "city": "Bremen",
+    "stadiumName": "Weserstadion",
+    "lat": 53.0664,
+    "lng": 8.8375
   },
   {
     "id": "1_fc_union_berlin_598",
@@ -670,10 +670,10 @@
         "age": 28
       }
     ],
-    "city": "Augsburgo",
-    "stadiumName": "Estádio FC Augsburg",
-    "lat": 48.3715,
-    "lng": 10.8985
+    "city": "Augsburg",
+    "stadiumName": "WWK Arena",
+    "lat": 48.3231,
+    "lng": 10.8858
   },
   {
     "id": "tsg_hoffenheim_7911",
@@ -722,10 +722,10 @@
         "age": 30
       }
     ],
-    "city": "Hoffenheim",
-    "stadiumName": "Estádio TSG Hoffenheim",
-    "lat": 49.272,
-    "lng": 8.841
+    "city": "Sinsheim",
+    "stadiumName": "PreZero Arena",
+    "lat": 49.2381,
+    "lng": 8.8878
   },
   {
     "id": "hamburg_sv_127",
@@ -775,9 +775,9 @@
       }
     ],
     "city": "Hamburgo",
-    "stadiumName": "Estádio Hamburg SV",
-    "lat": 53.5507,
-    "lng": 9.993
+    "stadiumName": "Volksparkstadion",
+    "lat": 53.5872,
+    "lng": 9.8986
   },
   {
     "id": "schalke_04_133",
@@ -878,10 +878,10 @@
         "age": 34
       }
     ],
-    "city": "Paderborn 07",
-    "stadiumName": "Estádio SC Paderborn 07",
-    "lat": 48.96,
-    "lng": 8.25
+    "city": "Paderborn",
+    "stadiumName": "Home Deluxe Arena",
+    "lat": 51.7308,
+    "lng": 8.7111
   },
   {
     "id": "sv_elversberg_10388",
@@ -930,9 +930,9 @@
         "age": 27
       }
     ],
-    "city": "Elversberg",
-    "stadiumName": "Estádio SV Elversberg",
-    "lat": 49.3144,
-    "lng": 7.1284
+    "city": "Spiesen-Elversberg",
+    "stadiumName": "Ursapharm-Arena",
+    "lat": 49.3189,
+    "lng": 7.1219
   }
 ]

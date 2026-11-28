@@ -411,9 +411,9 @@
       }
     ],
     "city": "Villarreal",
-    "stadiumName": "Estádio Villarreal",
-    "lat": 38.7257,
-    "lng": -7.2153
+    "stadiumName": "Estadio de la Cerámica",
+    "lat": 39.9442,
+    "lng": -0.1036
   },
   {
     "id": "osasuna_97",
@@ -567,9 +567,9 @@
       }
     ],
     "city": "Getafe",
-    "stadiumName": "Estádio Getafe",
-    "lat": 40.3057,
-    "lng": -3.733
+    "stadiumName": "Coliseum",
+    "lat": 40.3256,
+    "lng": -3.7147
   },
   {
     "id": "valencia_94",
@@ -619,9 +619,9 @@
       }
     ],
     "city": "Valência",
-    "stadiumName": "Estádio Valencia",
-    "lat": 39.4739,
-    "lng": -0.3797
+    "stadiumName": "Mestalla",
+    "lat": 39.4747,
+    "lng": -0.3586
   },
   {
     "id": "espanyol_88",
@@ -774,10 +774,10 @@
         "age": 31
       }
     ],
-    "city": "Alaveski",
-    "stadiumName": "Estádio Alavés",
-    "lat": 58.6333,
-    "lng": 26.3333
+    "city": "Vitoria-Gasteiz",
+    "stadiumName": "Mendizorrotza",
+    "lat": 42.8372,
+    "lng": -2.6881
   },
   {
     "id": "elche_3751",
@@ -826,10 +826,10 @@
         "age": 38
       }
     ],
-    "city": "Elx",
-    "stadiumName": "Estádio Elche",
-    "lat": 38.2622,
-    "lng": -0.7011
+    "city": "Elche",
+    "stadiumName": "Martínez Valero",
+    "lat": 38.2669,
+    "lng": -0.6633
   },
   {
     "id": "levante_1538",
@@ -878,10 +878,10 @@
         "age": 24
       }
     ],
-    "city": "Levante Ferrovia",
-    "stadiumName": "Estádio Levante",
-    "lat": 45.3442,
-    "lng": 11.8071
+    "city": "Valência",
+    "stadiumName": "Ciutat de València",
+    "lat": 39.4947,
+    "lng": -0.3642
   },
   {
     "id": "racing_santander_87",
@@ -983,9 +983,9 @@
       }
     ],
     "city": "Málaga",
-    "stadiumName": "Estádio Málaga",
-    "lat": 36.7202,
-    "lng": -4.4203
+    "stadiumName": "La Rosaleda",
+    "lat": 36.7336,
+    "lng": -4.4264
   },
   {
     "id": "deportivo_90",
@@ -1034,9 +1034,9 @@
         "age": 25
       }
     ],
-    "city": "Deportivo",
-    "stadiumName": "Estádio Deportivo",
-    "lat": 27.1317,
-    "lng": -109.8304
+    "city": "A Coruña",
+    "stadiumName": "Riazor",
+    "lat": 43.3686,
+    "lng": -8.4175
   }
 ]

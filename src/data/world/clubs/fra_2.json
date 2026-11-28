@@ -47,9 +47,9 @@
       }
     ],
     "city": "Nantes",
-    "stadiumName": "Estádio Nantes",
-    "lat": 47.2172,
-    "lng": -1.5534
+    "stadiumName": "Stade de la Beaujoire",
+    "lat": 47.2558,
+    "lng": -1.5247
   },
   {
     "id": "stade_de_reims_3243",
@@ -98,10 +98,10 @@
         "age": 28
       }
     ],
-    "city": "Stade de Reims",
-    "stadiumName": "Estádio Stade de Reims",
-    "lat": 48.8,
-    "lng": 4.6
+    "city": "Reims",
+    "stadiumName": "Stade Auguste-Delaune",
+    "lat": 49.2467,
+    "lng": 4.025
   },
   {
     "id": "dijon_fco_3170",
@@ -150,10 +150,10 @@
         "age": 23
       }
     ],
-    "city": "Dijon FCO",
-    "stadiumName": "Estádio Dijon FCO",
-    "lat": 48.58,
-    "lng": 1.96
+    "city": "Dijon",
+    "stadiumName": "Stade Gaston-Gérard",
+    "lat": 47.3244,
+    "lng": 5.0683
   },
   {
     "id": "montpellier_274",
@@ -203,9 +203,9 @@
       }
     ],
     "city": "Montpellier",
-    "stadiumName": "Estádio Montpellier",
-    "lat": 43.6109,
-    "lng": 3.8763
+    "stadiumName": "Stade de la Mosson",
+    "lat": 43.6222,
+    "lng": 3.8119
   },
   {
     "id": "saint_etienne_178",
@@ -255,9 +255,9 @@
       }
     ],
     "city": "Saint-Étienne",
-    "stadiumName": "Estádio Saint-Étienne",
-    "lat": 45.4339,
-    "lng": 4.39
+    "stadiumName": "Stade Geoffroy-Guichard",
+    "lat": 45.4608,
+    "lng": 4.3903
   },
   {
     "id": "metz_177",
@@ -307,9 +307,9 @@
       }
     ],
     "city": "Metz",
-    "stadiumName": "Estádio Metz",
-    "lat": 49.1191,
-    "lng": 6.1727
+    "stadiumName": "Stade Saint-Symphorien",
+    "lat": 49.1097,
+    "lng": 6.1594
   },
   {
     "id": "guingamp_171",
@@ -359,9 +359,9 @@
       }
     ],
     "city": "Guingamp",
-    "stadiumName": "Estádio Guingamp",
-    "lat": 48.5626,
-    "lng": -3.1529
+    "stadiumName": "Stade de Roudourou",
+    "lat": 48.5664,
+    "lng": -3.1644
   },
   {
     "id": "dunkerque_7732",
@@ -410,10 +410,10 @@
         "age": 34
       }
     ],
-    "city": "Dunkerque-Les Moëres",
-    "stadiumName": "Estádio Dunkerque",
-    "lat": 51.041,
-    "lng": 2.55
+    "city": "Dunkerque",
+    "stadiumName": "Stade Marcel-Tribut",
+    "lat": 51.0358,
+    "lng": 2.3886
   },
   {
     "id": "grenoble_6994",
@@ -463,9 +463,9 @@
       }
     ],
     "city": "Grenoble",
-    "stadiumName": "Estádio Grenoble",
-    "lat": 45.1787,
-    "lng": 5.7148
+    "stadiumName": "Stade des Alpes",
+    "lat": 45.1875,
+    "lng": 5.7403
   },
   {
     "id": "pau_10678",
@@ -515,9 +515,9 @@
       }
     ],
     "city": "Pau",
-    "stadiumName": "Estádio Pau",
-    "lat": 43.3112,
-    "lng": -0.3558
+    "stadiumName": "Nouste Camp",
+    "lat": 43.3075,
+    "lng": -0.3183
   },
   {
     "id": "red_star_fc_93_11884",
@@ -566,10 +566,10 @@
         "age": 27
       }
     ],
-    "city": "Red Star  93",
-    "stadiumName": "Estádio Red Star FC 93",
-    "lat": 45.94,
-    "lng": 3.06
+    "city": "Saint-Ouen",
+    "stadiumName": "Stade Bauer",
+    "lat": 48.9064,
+    "lng": 2.3414
   },
   {
     "id": "stade_laval_3266",
@@ -618,10 +618,10 @@
         "age": 36
       }
     ],
-    "city": "Stade Laval",
-    "stadiumName": "Estádio Stade Laval",
-    "lat": 45.94,
-    "lng": 4.38
+    "city": "Laval",
+    "stadiumName": "Stade Francis-Le Basser",
+    "lat": 48.0828,
+    "lng": -0.7564
   },
   {
     "id": "annecy_18066",
@@ -671,9 +671,9 @@
       }
     ],
     "city": "Annecy",
-    "stadiumName": "Estádio Annecy",
-    "lat": 45.9088,
-    "lng": 6.1257
+    "stadiumName": "Parc des Sports",
+    "lat": 45.9164,
+    "lng": 6.1181
   },
   {
     "id": "clermont_foot_3171",
@@ -722,10 +722,10 @@
         "age": 34
       }
     ],
-    "city": "Clermont Foot",
-    "stadiumName": "Estádio Clermont Foot",
-    "lat": 44.62,
-    "lng": 2.84
+    "city": "Clermont-Ferrand",
+    "stadiumName": "Stade Gabriel-Montpied",
+    "lat": 45.8156,
+    "lng": 3.1219
   },
   {
     "id": "sochaux_272",
@@ -774,10 +774,10 @@
         "age": 29
       }
     ],
-    "city": "Sochaux",
-    "stadiumName": "Estádio Sochaux",
-    "lat": 47.5081,
-    "lng": 6.8275
+    "city": "Montbéliard",
+    "stadiumName": "Stade Auguste-Bonal",
+    "lat": 47.5122,
+    "lng": 6.8017
   },
   {
     "id": "rodez_aveyron_7719",
@@ -826,10 +826,10 @@
         "age": 21
       }
     ],
-    "city": "Rodez Aveyron",
-    "stadiumName": "Estádio Rodez Aveyron",
-    "lat": 45.28,
-    "lng": 3.5
+    "city": "Rodez",
+    "stadiumName": "Stade Paul-Lignon",
+    "lat": 44.3519,
+    "lng": 2.5636
   },
   {
     "id": "as_nancy_lorraine_3267",
@@ -878,10 +878,10 @@
         "age": 32
       }
     ],
-    "city": "Nancy Lorraine",
-    "stadiumName": "Estádio AS Nancy Lorraine",
-    "lat": 45.28,
-    "lng": 1.52
+    "city": "Nancy",
+    "stadiumName": "Stade Marcel-Picot",
+    "lat": 48.6956,
+    "lng": 6.2106
   },
   {
     "id": "boulogne_7869",
@@ -930,9 +930,9 @@
         "age": 24
       }
     ],
-    "city": "Boulogne",
-    "stadiumName": "Estádio Boulogne",
-    "lat": 46.7935,
-    "lng": -1.3194
+    "city": "Boulogne-sur-Mer",
+    "stadiumName": "Stade de la Libération",
+    "lat": 50.7231,
+    "lng": 1.6197
   }
 ]

@@ -463,9 +463,9 @@
       }
     ],
     "city": "Bolonha",
-    "stadiumName": "Estádio Bologna",
-    "lat": 44.4938,
-    "lng": 11.3387
+    "stadiumName": "Renato Dall'Ara",
+    "lat": 44.4922,
+    "lng": 11.3097
   },
   {
     "id": "como_2572",
@@ -515,9 +515,9 @@
       }
     ],
     "city": "Como",
-    "stadiumName": "Estádio Como",
-    "lat": 45.8082,
-    "lng": 9.0832
+    "stadiumName": "Giuseppe Sinigaglia",
+    "lat": 45.8139,
+    "lng": 9.0725
   },
   {
     "id": "torino_239",
@@ -619,9 +619,9 @@
       }
     ],
     "city": "Cagliari",
-    "stadiumName": "Estádio Cagliari",
-    "lat": 39.2305,
-    "lng": 9.1192
+    "stadiumName": "Unipol Domus",
+    "lat": 39.2,
+    "lng": 9.1375
   },
   {
     "id": "sassuolo_3997",
@@ -670,10 +670,10 @@
         "age": 26
       }
     ],
-    "city": "Sassuolo",
-    "stadiumName": "Estádio Sassuolo",
-    "lat": 44.5432,
-    "lng": 10.7848
+    "city": "Reggio Emilia",
+    "stadiumName": "Mapei Stadium",
+    "lat": 44.7147,
+    "lng": 10.6497
   },
   {
     "id": "genoa_3263",
@@ -775,9 +775,9 @@
       }
     ],
     "city": "Lecce",
-    "stadiumName": "Estádio Lecce",
-    "lat": 40.3548,
-    "lng": 18.1724
+    "stadiumName": "Via del Mare",
+    "lat": 40.3653,
+    "lng": 18.2089
   },
   {
     "id": "parma_115",
@@ -827,9 +827,9 @@
       }
     ],
     "city": "Parma",
-    "stadiumName": "Estádio Parma",
-    "lat": 44.7993,
-    "lng": 10.3262
+    "stadiumName": "Ennio Tardini",
+    "lat": 44.795,
+    "lng": 10.3383
   },
   {
     "id": "udinese_118",
@@ -878,10 +878,10 @@
         "age": 25
       }
     ],
-    "city": "Udinese",
-    "stadiumName": "Estádio Udinese",
-    "lat": 43.99,
-    "lng": 12.57
+    "city": "Udine",
+    "stadiumName": "Bluenergy Stadium",
+    "lat": 46.0817,
+    "lng": 13.2
   },
   {
     "id": "monza_4007",
@@ -931,9 +931,9 @@
       }
     ],
     "city": "Monza",
-    "stadiumName": "Estádio Monza",
-    "lat": 45.58,
-    "lng": 9.2725
+    "stadiumName": "U-Power Stadium",
+    "lat": 45.5828,
+    "lng": 9.3081
   },
   {
     "id": "venezia_17530",
@@ -982,10 +982,10 @@
         "age": 25
       }
     ],
-    "city": "Venezia",
-    "stadiumName": "Estádio Venezia",
-    "lat": 44.4233,
-    "lng": 11.1737
+    "city": "Veneza",
+    "stadiumName": "Pier Luigi Penzo",
+    "lat": 45.4278,
+    "lng": 12.3636
   },
   {
     "id": "frosinone_4057",
@@ -1035,8 +1035,8 @@
       }
     ],
     "city": "Frosinone",
-    "stadiumName": "Estádio Frosinone",
-    "lat": 41.6398,
-    "lng": 13.3411
+    "stadiumName": "Benito Stirpe",
+    "lat": 41.6353,
+    "lng": 13.3219
   }
 ]

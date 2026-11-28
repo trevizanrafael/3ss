@@ -515,7 +515,7 @@
       }
     ],
     "city": "São Paulo",
-    "stadiumName": "MorumBIS",
+    "stadiumName": "Morumbi",
     "lat": -23.6001,
     "lng": -46.7201
   },
@@ -827,7 +827,7 @@
       }
     ],
     "city": "Curitiba",
-    "stadiumName": "Ligga Arena",
+    "stadiumName": "Arena da Baixada",
     "lat": -25.4483,
     "lng": -49.2769
   },
@@ -878,10 +878,10 @@
         "age": 29
       }
     ],
-    "city": "Guimarães",
-    "stadiumName": "D. Afonso Henriques",
-    "lat": 41.4458,
-    "lng": -8.3008
+    "city": "Salvador",
+    "stadiumName": "Barradão",
+    "lat": -12.9193,
+    "lng": -38.4267
   },
   {
     "id": "mirassol_9169",

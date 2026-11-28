@@ -46,10 +46,10 @@
         "age": 27
       }
     ],
-    "city": "GD Chaves",
-    "stadiumName": "Estádio GD Chaves",
-    "lat": 37.77,
-    "lng": -7.7
+    "city": "Chaves",
+    "stadiumName": "Municipal Eng. Manuel Branco Teixeira",
+    "lat": 41.7503,
+    "lng": -7.4647
   },
   {
     "id": "portimonense_3719",
@@ -98,10 +98,10 @@
         "age": 27
       }
     ],
-    "city": "Portimonense",
-    "stadiumName": "Estádio Portimonense",
-    "lat": 38.65,
-    "lng": -11.0
+    "city": "Portimão",
+    "stadiumName": "Municipal de Portimão",
+    "lat": 37.1358,
+    "lng": -8.5397
   },
   {
     "id": "torreense_21615",
@@ -150,10 +150,10 @@
         "age": 26
       }
     ],
-    "city": "Torreense",
-    "stadiumName": "Estádio Torreense",
-    "lat": 39.75,
-    "lng": -10.78
+    "city": "Torres Vedras",
+    "stadiumName": "Manuel Marques",
+    "lat": 39.0919,
+    "lng": -9.2617
   },
   {
     "id": "pacos_de_ferreira_3713",
@@ -203,9 +203,9 @@
       }
     ],
     "city": "Paços de Ferreira",
-    "stadiumName": "Estádio Paços de Ferreira",
-    "lat": 41.2766,
-    "lng": -8.3762
+    "stadiumName": "Capital do Móvel",
+    "lat": 41.2714,
+    "lng": -8.3856
   },
   {
     "id": "tondela_12706",
@@ -255,9 +255,9 @@
       }
     ],
     "city": "Tondela",
-    "stadiumName": "Estádio Tondela",
-    "lat": 40.5168,
-    "lng": -8.0809
+    "stadiumName": "João Cardoso",
+    "lat": 40.5186,
+    "lng": -8.0819
   },
   {
     "id": "vizela_20995",
@@ -307,9 +307,9 @@
       }
     ],
     "city": "Vizela",
-    "stadiumName": "Estádio Vizela",
-    "lat": 41.391,
-    "lng": -8.2639
+    "stadiumName": "Estádio do FC Vizela",
+    "lat": 41.3886,
+    "lng": -8.2997
   },
   {
     "id": "uniao_leiria_2724",
@@ -358,10 +358,10 @@
         "age": 31
       }
     ],
-    "city": "Uniao Leiria",
-    "stadiumName": "Estádio Uniao Leiria",
-    "lat": 40.41,
-    "lng": -8.14
+    "city": "Leiria",
+    "stadiumName": "Dr. Magalhães Pessoa",
+    "lat": 39.7494,
+    "lng": -8.8108
   },
   {
     "id": "felgueiras_1932_21625",
@@ -410,10 +410,10 @@
         "age": 24
       }
     ],
-    "city": "Felgueiras 1932",
-    "stadiumName": "Estádio Felgueiras 1932",
-    "lat": 40.85,
-    "lng": -7.92
+    "city": "Felgueiras",
+    "stadiumName": "Dr. Machado de Matos",
+    "lat": 41.3658,
+    "lng": -8.1986
   },
   {
     "id": "feirense_3717",
@@ -462,10 +462,10 @@
         "age": 30
       }
     ],
-    "city": "Feirense",
-    "stadiumName": "Estádio Feirense",
-    "lat": 41.95,
-    "lng": -7.26
+    "city": "Santa Maria da Feira",
+    "stadiumName": "Marcolino de Castro",
+    "lat": 40.9272,
+    "lng": -8.5469
   },
   {
     "id": "os_belenenses_21596",
@@ -514,10 +514,10 @@
         "age": 31
       }
     ],
-    "city": "Os Belenenses",
-    "stadiumName": "Estádio Os Belenenses",
-    "lat": 41.29,
-    "lng": -7.26
+    "city": "Lisboa",
+    "stadiumName": "Estádio do Restelo",
+    "lat": 38.7028,
+    "lng": -9.2078
   },
   {
     "id": "academica_de_coimbra_3698",
@@ -566,10 +566,10 @@
         "age": 25
       }
     ],
-    "city": "Académica de Coimbra",
-    "stadiumName": "Estádio Académica de Coimbra",
-    "lat": 39.75,
-    "lng": -6.82
+    "city": "Coimbra",
+    "stadiumName": "Cidade de Coimbra",
+    "lat": 40.2033,
+    "lng": -8.4078
   },
   {
     "id": "beira_mar_1423",
@@ -618,10 +618,10 @@
         "age": 24
       }
     ],
-    "city": "Beira-Mar",
-    "stadiumName": "Estádio Beira Mar",
-    "lat": 39.0167,
-    "lng": -28.0167
+    "city": "Aveiro",
+    "stadiumName": "Municipal de Aveiro",
+    "lat": 40.6475,
+    "lng": -8.5936
   },
   {
     "id": "fc_penafiel_3695",
@@ -671,9 +671,9 @@
       }
     ],
     "city": "Penafiel",
-    "stadiumName": "Estádio FC Penafiel",
-    "lat": 41.2084,
-    "lng": -8.2828
+    "stadiumName": "Municipal 25 de Abril",
+    "lat": 41.2097,
+    "lng": -8.2797
   },
   {
     "id": "mafra_21622",
@@ -723,9 +723,9 @@
       }
     ],
     "city": "Mafra",
-    "stadiumName": "Estádio Mafra",
-    "lat": 38.9379,
-    "lng": -9.3276
+    "stadiumName": "Municipal de Mafra",
+    "lat": 38.9403,
+    "lng": -9.3278
   },
   {
     "id": "oliveirense_21628",
@@ -774,10 +774,10 @@
         "age": 30
       }
     ],
-    "city": "Oliveirense",
-    "stadiumName": "Estádio Oliveirense",
-    "lat": 39.75,
-    "lng": -8.8
+    "city": "Oliveira de Azeméis",
+    "stadiumName": "Carlos Osório",
+    "lat": 40.8408,
+    "lng": -8.4756
   },
   {
     "id": "varzim_21611",
@@ -826,10 +826,10 @@
         "age": 22
       }
     ],
-    "city": "Varzim",
-    "stadiumName": "Estádio Varzim",
-    "lat": 38.21,
-    "lng": -7.04
+    "city": "Póvoa de Varzim",
+    "stadiumName": "Estádio do Varzim SC",
+    "lat": 41.3889,
+    "lng": -8.7717
   },
   {
     "id": "avs_22064",
@@ -878,10 +878,10 @@
         "age": 27
       }
     ],
-    "city": "Avsa",
-    "stadiumName": "Estádio AVS",
-    "lat": 46.2026,
-    "lng": 13.576
+    "city": "Vila das Aves",
+    "stadiumName": "Estádio do CD Aves",
+    "lat": 41.3667,
+    "lng": -8.4114
   },
   {
     "id": "leixoes_2543",
@@ -930,9 +930,9 @@
         "age": 29
       }
     ],
-    "city": "Leixoes",
-    "stadiumName": "Estádio Leixoes",
-    "lat": 40.19,
-    "lng": -10.12
+    "city": "Matosinhos",
+    "stadiumName": "Estádio do Mar",
+    "lat": 41.1997,
+    "lng": -8.6869
   }
 ]
