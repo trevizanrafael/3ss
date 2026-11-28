@@ -4,6 +4,7 @@ import { buildInstancedCrowd } from '../../shared/crowdBuilder';
 import { attachPitchGoalsAndAdboards } from '../../shared/pitchAndGoals';
 import { StadiumResourceBag } from '../../shared/stadiumDisposer';
 import {
+  buildBowlExteriorShell,
   buildOvalBowlStands,
   buildOvalRingRoof,
   createThreeActDroneSampler,
@@ -53,15 +54,20 @@ export function buildArenaFonteNovaStadium(params: VenueBuildParams): Stadium3DH
   // Ferradura aberta no Sul (+Z -> |ang| < 0.46) olhando para o Dique do Tororó!
   const isSouthOpening = (ang: number) => Math.abs(ang) < 0.46;
 
+  const innerRx = 47.0;
+  const innerRz = 67.4;
+  const curvePower = 4.3;
+
   buildOvalBowlStands(root, bag, fanPositions, {
-    innerRx: 39.2,
-    innerRz: 56.4,
+    innerRx,
+    innerRz,
+    curvePower,
     tiers: 11,
     riserY: 1.42,
     treadDist: 1.48,
     ringBreakAfterTier: 5,
     ringBreakGapY: 2.0,
-    segments: 42,
+    segments: 54,
     skipAngleFn: isSouthOpening,
     stepMatEven: bahiaBlueMat,
     stepMatOdd: whiteMat,
@@ -73,34 +79,40 @@ export function buildArenaFonteNovaStadium(params: VenueBuildParams): Stadium3DH
     },
   });
 
-  const outerRx = 39.2 + 11 * 1.48 + 1.3;
-  const outerRz = 56.4 + 11 * 1.48 + 1.3;
+  const outerRx = innerRx + 11 * 1.48 + 1.3;
+  const outerRz = innerRz + 11 * 1.48 + 1.3;
   buildOvalRingRoof(root, bag, {
     outerRx,
     outerRz,
-    canopyDepth: 15.0,
+    curvePower,
+    canopyDepth: 15.2,
     heightY: 20.4,
     roofMat: whiteMat,
-    segments: 42,
+    segments: 54,
     skipAngleFn: isSouthOpening,
+    withRadialCables: true,
   });
 
-  // Passarela panorâmica / Mirante Sul baixo na abertura do Dique
-  const southTerrace = new THREE.Mesh(bag.trackGeo(new THREE.BoxGeometry(36, 2.2, 4.5)), whiteMat);
-  southTerrace.position.set(0, 1.1, 60.5);
+  // Passarela panorâmica / Mirante Sul baixo na abertura do Dique (bem fora do gramado!)
+  const southTerrace = new THREE.Mesh(bag.trackGeo(new THREE.BoxGeometry(38, 2.2, 4.5)), whiteMat);
+  southTerrace.position.set(0, 1.1, innerRz + 2.5);
   root.add(southTerrace);
 
   // Casca Externa em Brises Metálicos Brancos Verticais (também aberta no Sul!)
   const facadeGroup = new THREE.Group();
-  const louverGeo = bag.trackGeo(new THREE.BoxGeometry(1.0, 19.2, 2.2));
-  for (let i = 0; i < 52; i++) {
-    const a = -Math.PI + (i / 52) * Math.PI * 2;
-    if (isSouthOpening(a)) continue;
-    const l = new THREE.Mesh(louverGeo, whiteMat);
-    l.position.set(Math.sin(a) * (outerRx + 0.8), 9.8, Math.cos(a) * (outerRz + 0.8));
-    l.rotation.y = Math.atan2(Math.sin(a), Math.cos(a));
-    facadeGroup.add(l);
-  }
+  const shellBlueMat = bag.trackMat(new THREE.MeshStandardMaterial({ color: '#1E3A8A', roughness: 0.72 }));
+  buildBowlExteriorShell(facadeGroup, bag, {
+    outerRx,
+    outerRz,
+    curvePower,
+    heightY: 19.6,
+    segments: 54,
+    wallMat: shellBlueMat,
+    ribMat: whiteMat,
+    ribWidth: 0.95,
+    ribDepth: 2.2,
+    skipAngleFn: isSouthOpening,
+  });
   root.add(facadeGroup);
 
   const ssaCity = buildSalvadorCityscape(bag, 'FONTE_NOVA');
@@ -109,8 +121,8 @@ export function buildArenaFonteNovaStadium(params: VenueBuildParams): Stadium3DH
 
   // Tomada cinematográfica assinatura: Drone voa sobre os Orixás do Dique do Tororó (+Z) e entra pela abertura Sul!
   const sampleIntroCamera = createThreeActDroneSampler({
-    act1StartCam: [18, 26, 210],
-    act1EndCam: [8, 19, 98],
+    act1StartCam: [18, 28, 224],
+    act1EndCam: [8, 21, 112],
     act1StartLook: [0, 6, 95],
     act1EndLook: [0, 7, 0],
     act2EndCam: [24, 13.5, 16],

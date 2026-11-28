@@ -5,6 +5,7 @@ import { buildInstancedCrowd } from '../../shared/crowdBuilder';
 import { attachPitchGoalsAndAdboards } from '../../shared/pitchAndGoals';
 import { StadiumResourceBag } from '../../shared/stadiumDisposer';
 import {
+  buildBowlExteriorShell,
   buildClassicFloodlights,
   buildOvalBowlStands,
   createThreeActDroneSampler,
@@ -53,17 +54,23 @@ export function buildCoutoPereiraStadium(params: VenueBuildParams): Stadium3DHan
   const cWhite = new THREE.Color('#F8FAFC');
   const cRival = new THREE.Color(rivalClub?.primaryColor || '#DC2626');
 
+  const innerRx = 46.8;
+  const innerRz = 67.0;
+  const curvePower = 4.4;
+  const isWestStraight = (ang: number) => ang < -0.88 && ang > -2.26;
+
   // Grande ferradura curva de 3 anéis (pula Oeste -X, onde entra a Reta Social Mauá!)
   buildOvalBowlStands(root, bag, fanPositions, {
-    innerRx: 39.2,
-    innerRz: 56.2,
+    innerRx,
+    innerRz,
+    curvePower,
     tiers: 11,
     riserY: 1.38,
     treadDist: 1.5,
     ringBreakAfterTier: 4,
     ringBreakGapY: 2.0,
-    segments: 40,
-    skipAngleFn: (ang) => ang < -0.96 && ang > -2.18,
+    segments: 52,
+    skipAngleFn: isWestStraight,
     stepMatEven: greenMat,
     stepMatOdd: whiteMat,
     ribbonColorHex: '#15803D',
@@ -73,17 +80,18 @@ export function buildCoutoPereiraStadium(params: VenueBuildParams): Stadium3DHan
     },
   });
 
-  // Reta Social / Pro Tork (Oeste -X) reta com camarotes envidraçados e cobertura!
+  // Reta Social / Pro Tork (Oeste -X) alinhada com as pontas da ferradura!
+  const westStartX = PITCH.HALF_W + 11.8;
   for (let t = 0; t < 9; t++) {
     const y = 1.4 + t * 1.45;
-    const x = -(PITCH.HALF_W + 5.2 + t * 1.45);
+    const x = -(westStartX + t * 1.45);
     const step = new THREE.Mesh(
       bag.trackGeo(new THREE.BoxGeometry(1.6, 1.5, PITCH.LENGTH - 6)),
       t % 2 === 0 ? whiteMat : greenMat,
     );
     step.position.set(x, y - 0.35, 0);
     root.add(step);
-    for (let z = -44; z <= 44; z += 2.2) {
+    for (let z = -46; z <= 46; z += 2.2) {
       fanPositions.push({
         x: x + 0.1,
         baseY: y + 0.46,
@@ -95,33 +103,38 @@ export function buildCoutoPereiraStadium(params: VenueBuildParams): Stadium3DHan
   }
 
   const vipBoxes = new THREE.Mesh(bag.trackGeo(new THREE.BoxGeometry(2.6, 4.8, PITCH.LENGTH - 8)), glassMat);
-  vipBoxes.position.set(-(PITCH.HALF_W + 17.5), 16.2, 0);
+  vipBoxes.position.set(-(westStartX + 12.3), 16.2, 0);
   const westRoof = new THREE.Mesh(bag.trackGeo(new THREE.BoxGeometry(17.5, 0.75, PITCH.LENGTH - 4)), whiteMat);
-  westRoof.position.set(-(PITCH.HALF_W + 12.0), 19.4, 0);
+  westRoof.position.set(-(westStartX + 6.8), 19.4, 0);
   root.add(vipBoxes, westRoof);
 
   buildClassicFloodlights(
     root,
     bag,
     [
-      [-48, -62],
-      [48, -62],
-      [-48, 62],
-      [48, 62],
+      [-60, -78],
+      [60, -78],
+      [-60, 78],
+      [60, 78],
     ],
-    29,
+    31,
   );
 
+  const outerRx = innerRx + 11 * 1.5 + 1.2;
+  const outerRz = innerRz + 11 * 1.5 + 1.2;
   const facadeGroup = new THREE.Group();
-  const ribGeo = bag.trackGeo(new THREE.BoxGeometry(1.1, 18.5, 2.5));
-  for (let i = 0; i < 36; i++) {
-    const a = -Math.PI + (i / 36) * Math.PI * 2;
-    if (a < -0.96 && a > -2.18) continue;
-    const rib = new THREE.Mesh(ribGeo, whiteMat);
-    rib.position.set(Math.sin(a) * 56.5, 9.2, Math.cos(a) * 73.5);
-    rib.rotation.y = Math.atan2(Math.sin(a), Math.cos(a));
-    facadeGroup.add(rib);
-  }
+  buildBowlExteriorShell(facadeGroup, bag, {
+    outerRx,
+    outerRz,
+    curvePower,
+    heightY: 18.8,
+    segments: 48,
+    wallMat: greenMat,
+    ribMat: whiteMat,
+    ribWidth: 1.05,
+    ribDepth: 2.5,
+    skipAngleFn: isWestStraight,
+  });
   root.add(facadeGroup);
 
   const sulCity = buildSulCityscape(bag, 'CURITIBA');
@@ -129,8 +142,8 @@ export function buildCoutoPereiraStadium(params: VenueBuildParams): Stadium3DHan
   const crowd = buildInstancedCrowd(root, bag, fanPositions);
 
   const sampleIntroCamera = createThreeActDroneSampler({
-    act1StartCam: [-118, 46, -124],
-    act1EndCam: [-62, 29, -68],
+    act1StartCam: [-128, 50, -138],
+    act1EndCam: [-70, 32, -84],
     act1StartLook: [0, 10, 0],
     act1EndLook: [0, 8, 6],
     act2EndCam: [24, 13.5, -14],

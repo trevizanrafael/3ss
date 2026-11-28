@@ -4,6 +4,7 @@ import { buildInstancedCrowd } from '../../shared/crowdBuilder';
 import { attachPitchGoalsAndAdboards } from '../../shared/pitchAndGoals';
 import { StadiumResourceBag } from '../../shared/stadiumDisposer';
 import {
+  buildBowlExteriorShell,
   buildOvalBowlStands,
   buildOvalRingRoof,
   createThreeActDroneSampler,
@@ -65,12 +66,17 @@ export function buildMaracanaStadium(params: VenueBuildParams): Stadium3DHandles
   const c3 = new THREE.Color('#F8FAFC');
   const cRival = new THREE.Color(rivalClub?.primaryColor || '#FACC15');
 
+  const innerRx = 47.8;
+  const innerRz = 68.4;
+  const curvePower = 4.2;
+
   buildOvalBowlStands(root, bag, fanPositions, {
-    innerRx: 40.4,
-    innerRz: 57.8,
+    innerRx,
+    innerRz,
+    curvePower,
     tiers: 12,
     riserY: 1.32,
-    treadDist: 1.58,
+    treadDist: 1.56,
     ringBreakAfterTier: 5,
     ringBreakGapY: 2.0,
     segments: 60,
@@ -86,11 +92,12 @@ export function buildMaracanaStadium(params: VenueBuildParams): Stadium3DHandles
   });
 
   // Cobertura Branca Tensionada do Maracanã com Cabos Radiais!
-  const outerRx = 40.4 + 12 * 1.58 + 1.4;
-  const outerRz = 57.8 + 12 * 1.58 + 1.4;
+  const outerRx = innerRx + 12 * 1.56 + 1.4;
+  const outerRz = innerRz + 12 * 1.56 + 1.4;
   buildOvalRingRoof(root, bag, {
     outerRx,
     outerRz,
+    curvePower,
     canopyDepth: 16.8,
     heightY: 20.6,
     roofMat: whiteMembraneMat,
@@ -98,7 +105,7 @@ export function buildMaracanaStadium(params: VenueBuildParams): Stadium3DHandles
     withRadialCables: true,
   });
 
-  // Fachada Externa Tombada Sólida: Cilindro elíptico azul-acinzentado + 60 Costelas + Rampa Monumental do Bellini!
+  // Fachada Externa Tombada Sólida: Parede curva cinza-azulada + 60 Costelas + Rampa Monumental do Bellini!
   const facadeGroup = new THREE.Group();
   const shellWallMat = bag.trackMat(
     new THREE.MeshStandardMaterial({ color: '#64748B', roughness: 0.72 }),
@@ -107,29 +114,21 @@ export function buildMaracanaStadium(params: VenueBuildParams): Stadium3DHandles
     new THREE.MeshStandardMaterial({ color: '#CBD5E1', roughness: 0.62 }),
   );
 
-  // Parede curva externa fechando todo o corpo do Maracanã
-  const shellCylinder = new THREE.Mesh(
-    bag.trackGeo(new THREE.CylinderGeometry(outerRz + 0.4, outerRz - 1.8, 20.2, 60, 1, true)),
-    shellWallMat,
-  );
-  shellCylinder.scale.set((outerRx + 0.4) / (outerRz + 0.4), 1, 1);
-  shellCylinder.position.y = 10.1;
-  facadeGroup.add(shellCylinder);
+  buildBowlExteriorShell(facadeGroup, bag, {
+    outerRx,
+    outerRz,
+    curvePower,
+    heightY: 20.4,
+    segments: 60,
+    wallMat: shellWallMat,
+    ribMat,
+    ribWidth: 0.95,
+    ribDepth: 2.3,
+  });
 
-  const ribGeo = bag.trackGeo(new THREE.BoxGeometry(0.95, 20.4, 2.2));
-  for (let i = 0; i < 60; i++) {
-    const a = (i / 60) * Math.PI * 2;
-    const tx = Math.cos(a) * outerRx;
-    const tz = -Math.sin(a) * outerRz;
-    const rib = new THREE.Mesh(ribGeo, ribMat);
-    rib.position.set(Math.sin(a) * (outerRx + 0.8), 10.2, Math.cos(a) * (outerRz + 0.8));
-    rib.rotation.y = Math.atan2(-tz, tx);
-    facadeGroup.add(rib);
-  }
-
-  // Rampa Monumental do Bellini (Acesso Leste/Norte clássico do Maracanã)
+  // Rampa Monumental do Bellini (Acesso externo clássico do Maracanã, fora do anel de arquibancadas)
   const ramp = new THREE.Mesh(bag.trackGeo(new THREE.BoxGeometry(14, 1.2, 42)), ribMat);
-  ramp.position.set(-48, 5.2, -74);
+  ramp.position.set(-58, 5.2, -96);
   ramp.rotation.x = 0.22;
   ramp.rotation.y = 0.45;
   facadeGroup.add(ramp);
@@ -142,8 +141,8 @@ export function buildMaracanaStadium(params: VenueBuildParams): Stadium3DHandles
 
   // Drone vem do Norte sobre o Maracanãzinho olhando o Maracanã inteiro com o Cristo Redentor ao fundo Sul!
   const sampleIntroCamera = createThreeActDroneSampler({
-    act1StartCam: [-105, 62, -155],
-    act1EndCam: [-58, 34, -85],
+    act1StartCam: [-118, 66, -172],
+    act1EndCam: [-68, 38, -102],
     act1StartLook: [0, 18, 95],
     act1EndLook: [0, 8, 12],
     act2EndCam: [24, 14, -18],

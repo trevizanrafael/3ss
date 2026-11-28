@@ -4,6 +4,7 @@ import { buildInstancedCrowd } from '../../shared/crowdBuilder';
 import { attachPitchGoalsAndAdboards } from '../../shared/pitchAndGoals';
 import { StadiumResourceBag } from '../../shared/stadiumDisposer';
 import {
+  buildBowlExteriorShell,
   buildOvalBowlStands,
   buildOvalRingRoof,
   createThreeActDroneSampler,
@@ -53,15 +54,20 @@ export function buildMineiraoStadium(params: VenueBuildParams): Stadium3DHandles
   const cWhite = new THREE.Color('#F8FAFC');
   const cRival = new THREE.Color(rivalClub?.primaryColor || '#111827');
 
+  const innerRx = 47.6;
+  const innerRz = 68.2;
+  const curvePower = 4.2;
+
   buildOvalBowlStands(root, bag, fanPositions, {
-    innerRx: 40.2,
-    innerRz: 57.6,
+    innerRx,
+    innerRz,
+    curvePower,
     tiers: 11,
     riserY: 1.36,
-    treadDist: 1.58,
+    treadDist: 1.56,
     ringBreakAfterTier: 4,
     ringBreakGapY: 1.95,
-    segments: 44,
+    segments: 56,
     stepMatEven: blueSeatMat,
     stepMatOdd: concreteMat,
     ribbonColorHex: '#2563EB',
@@ -72,37 +78,43 @@ export function buildMineiraoStadium(params: VenueBuildParams): Stadium3DHandles
     },
   });
 
-  const outerRx = 40.2 + 11 * 1.58 + 1.4;
-  const outerRz = 57.6 + 11 * 1.58 + 1.4;
+  const outerRx = innerRx + 11 * 1.56 + 1.4;
+  const outerRz = innerRz + 11 * 1.56 + 1.4;
   buildOvalRingRoof(root, bag, {
     outerRx,
     outerRz,
-    canopyDepth: 15.2,
+    curvePower,
+    canopyDepth: 15.6,
     heightY: 19.8,
     roofMat: solarRoofMat,
-    segments: 44,
+    segments: 56,
   });
 
-  // Esplanada do Mineirão + 76 Costelas Brutalistas Tombadas!
+  // Esplanada do Mineirão + 72 Costelas Brutalistas Tombadas!
   const facadeGroup = new THREE.Group();
   const esplanadeMat = bag.trackMat(new THREE.MeshStandardMaterial({ color: '#E2E8F0', roughness: 0.76 }));
   const esplanade = new THREE.Mesh(
-    bag.trackGeo(new THREE.CylinderGeometry(outerRz + 26, outerRz + 28, 3.6, 40)),
+    bag.trackGeo(new THREE.RingGeometry(outerRz - 2, outerRz + 26, 56)),
     esplanadeMat,
   );
+  esplanade.rotation.x = -Math.PI / 2;
   esplanade.scale.set((outerRx + 26) / (outerRz + 26), 1, 1);
-  esplanade.position.y = 1.6;
+  esplanade.position.y = 0.25;
   facadeGroup.add(esplanade);
 
   const ribMat = bag.trackMat(new THREE.MeshStandardMaterial({ color: '#94A3B8', roughness: 0.72 }));
-  const ribGeo = bag.trackGeo(new THREE.BoxGeometry(0.95, 19.6, 3.1));
-  for (let i = 0; i < 72; i++) {
-    const a = (i / 72) * Math.PI * 2;
-    const rib = new THREE.Mesh(ribGeo, ribMat);
-    rib.position.set(Math.sin(a) * (outerRx + 1.1), 10.2, Math.cos(a) * (outerRz + 1.1));
-    rib.rotation.y = Math.atan2(Math.sin(a), Math.cos(a));
-    facadeGroup.add(rib);
-  }
+  const shellWallMat = bag.trackMat(new THREE.MeshStandardMaterial({ color: '#64748B', roughness: 0.78 }));
+  buildBowlExteriorShell(facadeGroup, bag, {
+    outerRx,
+    outerRz,
+    curvePower,
+    heightY: 19.6,
+    segments: 72,
+    wallMat: shellWallMat,
+    ribMat,
+    ribWidth: 0.95,
+    ribDepth: 3.1,
+  });
   root.add(facadeGroup);
 
   const bhCity = buildBeloHorizonteCityscape(bag, 'PAMPULHA');
@@ -111,8 +123,8 @@ export function buildMineiraoStadium(params: VenueBuildParams): Stadium3DHandles
 
   // Drone decola sobre a Lagoa e a Igrejinha da Pampulha, cruza a Esplanada e entra no Mineirão!
   const sampleIntroCamera = createThreeActDroneSampler({
-    act1StartCam: [-78, 42, -162],
-    act1EndCam: [-48, 30, -84],
+    act1StartCam: [-88, 48, -176],
+    act1EndCam: [-56, 33, -98],
     act1StartLook: [-18, 8, -20],
     act1EndLook: [0, 8, 10],
     act2EndCam: [24, 14, -16],

@@ -4,6 +4,7 @@ import { buildInstancedCrowd } from '../../shared/crowdBuilder';
 import { attachPitchGoalsAndAdboards } from '../../shared/pitchAndGoals';
 import { StadiumResourceBag } from '../../shared/stadiumDisposer';
 import {
+  buildBowlExteriorShell,
   buildClassicFloodlights,
   buildOvalBowlStands,
   buildRunningTrackRing,
@@ -42,8 +43,12 @@ export function buildMorumbiStadium(params: VenueBuildParams): Stadium3DHandles 
     'MORUMBI • ENTRE OS GRANDES ÉS O PRIMEIRO',
   );
 
+  const innerRx = 50.5;
+  const innerRz = 71.5;
+  const curvePower = 3.6;
+
   // Pista perimetral vermelho-rubi clássica do Morumbi
-  buildRunningTrackRing(root, bag, '#991B1B', 43.2, 60.2);
+  buildRunningTrackRing(root, bag, '#991B1B', innerRx - 0.3, innerRz - 0.3, curvePower);
 
   const concreteMat = bag.trackMat(new THREE.MeshStandardMaterial({ color: '#CBD5E1', roughness: 0.78 }));
   const redSeatMat = bag.trackMat(new THREE.MeshStandardMaterial({ color: '#B91C1C', roughness: 0.65 }));
@@ -56,14 +61,15 @@ export function buildMorumbiStadium(params: VenueBuildParams): Stadium3DHandles 
 
   // 3 anéis sobrepostos sem cobertura (céu aberto monumental!)
   buildOvalBowlStands(root, bag, fanPositions, {
-    innerRx: 43.5,
-    innerRz: 60.5,
+    innerRx,
+    innerRz,
+    curvePower,
     tiers: 12,
     riserY: 1.38,
-    treadDist: 1.56,
+    treadDist: 1.54,
     ringBreakAfterTier: 4,
     ringBreakGapY: 2.1,
-    segments: 44,
+    segments: 56,
     stepMatEven: redSeatMat,
     stepMatOdd: concreteMat,
     ribbonColorHex: '#DC2626',
@@ -74,42 +80,46 @@ export function buildMorumbiStadium(params: VenueBuildParams): Stadium3DHandles 
     },
   });
 
-  // Fita iluminada de refletores na borda do anel superior + 4 torres auxiliares
-  const outerRx = 43.5 + 12 * 1.56 + 1.2;
-  const outerRz = 60.5 + 12 * 1.56 + 1.2;
+  // 4 torres auxiliares externas fora do anel brutalista
+  const outerRx = innerRx + 12 * 1.54 + 1.2;
+  const outerRz = innerRz + 12 * 1.54 + 1.2;
   buildClassicFloodlights(
     root,
     bag,
     [
-      [-52, -66],
-      [52, -66],
-      [-52, 66],
-      [52, 66],
+      [-66, -84],
+      [66, -84],
+      [-66, 84],
+      [66, 84],
     ],
-    31,
+    34,
     '#94A3B8',
   );
 
-  // Casca Brutalista Externa (72 pórticos inclinados de concreto aparente + faixa Tricolor)
+  // Casca Brutalista Externa (64 pórticos de concreto aparente + faixa Tricolor)
   const facadeGroup = new THREE.Group();
   const brutalistMat = bag.trackMat(new THREE.MeshStandardMaterial({ color: '#94A3B8', roughness: 0.82 }));
+  const shellDarkMat = bag.trackMat(new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.8 }));
   const redStripeMat = bag.trackMat(new THREE.MeshBasicMaterial({ color: '#DC2626' }));
   const whiteStripeMat = bag.trackMat(new THREE.MeshBasicMaterial({ color: '#F8FAFC' }));
 
-  const finGeo = bag.trackGeo(new THREE.BoxGeometry(1.15, 20.2, 3.2));
-  for (let i = 0; i < 64; i++) {
-    const a = (i / 64) * Math.PI * 2;
-    const fin = new THREE.Mesh(finGeo, brutalistMat);
-    fin.position.set(Math.sin(a) * (outerRx + 0.8), 10.1, Math.cos(a) * (outerRz + 0.8));
-    fin.rotation.y = Math.atan2(Math.sin(a), Math.cos(a));
-    facadeGroup.add(fin);
-  }
+  buildBowlExteriorShell(facadeGroup, bag, {
+    outerRx,
+    outerRz,
+    curvePower,
+    heightY: 20.2,
+    segments: 64,
+    wallMat: shellDarkMat,
+    ribMat: brutalistMat,
+    ribWidth: 1.15,
+    ribDepth: 3.1,
+  });
 
-  // Escudo/Faixa Tricolor iluminada na fachada externa Leste/Norte
+  // Escudo/Faixa Tricolor iluminada na fachada externa Leste
   const bandRed = new THREE.Mesh(bag.trackGeo(new THREE.BoxGeometry(2.5, 1.4, 28)), redStripeMat);
-  bandRed.position.set(outerRx + 1.6, 15.8, 0);
+  bandRed.position.set(outerRx + 2.2, 15.8, 0);
   const bandWhite = new THREE.Mesh(bag.trackGeo(new THREE.BoxGeometry(2.5, 1.4, 28)), whiteStripeMat);
-  bandWhite.position.set(outerRx + 1.6, 14.2, 0);
+  bandWhite.position.set(outerRx + 2.2, 14.2, 0);
   facadeGroup.add(bandRed, bandWhite);
   root.add(facadeGroup);
 
@@ -119,8 +129,8 @@ export function buildMorumbiStadium(params: VenueBuildParams): Stadium3DHandles 
 
   // Drone sobrevoa as piscinas iluminadas do Clube Social do SPFC e mergulha no coliseu aberto!
   const sampleIntroCamera = createThreeActDroneSampler({
-    act1StartCam: [148, 56, -112],
-    act1EndCam: [84, 34, -52],
+    act1StartCam: [162, 58, -124],
+    act1EndCam: [94, 36, -64],
     act1StartLook: [15, 10, 8],
     act1EndLook: [0, 8, 0],
     act2EndCam: [26, 14, -14],

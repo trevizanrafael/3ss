@@ -7,6 +7,7 @@ import {
   buildOvalBowlStands,
   buildOvalRingRoof,
   createThreeActDroneSampler,
+  sampleUniformBowlRing,
 } from '../../shared/venuePrimitives';
 import { CrowdSeatPoint, Stadium3DHandles, VenueBuildParams } from '../../types';
 
@@ -51,15 +52,20 @@ export function buildArenaMrvStadium(params: VenueBuildParams): Stadium3DHandles
   const cWhite = new THREE.Color('#F8FAFC');
   const cRival = new THREE.Color(rivalClub?.primaryColor || '#2563EB');
 
+  const innerRx = 46.4;
+  const innerRz = 66.5;
+  const curvePower = 4.6;
+
   buildOvalBowlStands(root, bag, fanPositions, {
-    innerRx: 37.8,
-    innerRz: 54.8,
+    innerRx,
+    innerRz,
+    curvePower,
     tiers: 11,
     riserY: 1.48,
     treadDist: 1.4,
     ringBreakAfterTier: 5,
     ringBreakGapY: 2.1,
-    segments: 40,
+    segments: 52,
     stepMatEven: blackMat,
     stepMatOdd: silverMat,
     ribbonColorHex: '#F8FAFC',
@@ -69,34 +75,40 @@ export function buildArenaMrvStadium(params: VenueBuildParams): Stadium3DHandles
     },
   });
 
-  const outerRx = 37.8 + 11 * 1.4 + 1.2;
-  const outerRz = 54.8 + 11 * 1.4 + 1.2;
+  const outerRx = innerRx + 11 * 1.4 + 1.2;
+  const outerRz = innerRz + 11 * 1.4 + 1.2;
   buildOvalRingRoof(root, bag, {
     outerRx,
     outerRz,
+    curvePower,
     canopyDepth: 14.8,
     heightY: 20.8,
     roofMat: blackMat,
-    segments: 40,
+    segments: 52,
   });
 
-  // Casca Externa Listrada Alvinegra (Faixas verticais/anguladas alternando preto fosco e alumínio!)
+  // Casca Externa Listrada Alvinegra (Faixas verticais alternando preto fosco e alumínio!)
   const facadeGroup = new THREE.Group();
   const deckMat = bag.trackMat(new THREE.MeshStandardMaterial({ color: '#94A3B8', roughness: 0.78 }));
   const deck = new THREE.Mesh(
-    bag.trackGeo(new THREE.BoxGeometry((outerRx + 18) * 2, 2.2, (outerRz + 18) * 2)),
+    bag.trackGeo(new THREE.RingGeometry(outerRz - 2, outerRz + 22, 52)),
     deckMat,
   );
-  deck.position.y = 1.0;
+  deck.rotation.x = -Math.PI / 2;
+  deck.scale.set((outerRx + 22) / (outerRz + 22), 1, 1);
+  deck.position.y = 0.2;
   facadeGroup.add(deck);
 
-  const stripeGeo = bag.trackGeo(new THREE.BoxGeometry(6.2, 19.5, 1.2));
-  for (let s = 0; s < 48; s++) {
-    const a = (s / 48) * Math.PI * 2;
+  const shellPts = sampleUniformBowlRing(outerRx + 0.9, outerRz + 0.9, 48, curvePower - 0.4);
+  for (let s = 0; s < shellPts.length; s++) {
+    const pt = shellPts[s];
     const isBlack = s % 2 === 0 || s % 5 === 0;
-    const panel = new THREE.Mesh(stripeGeo, isBlack ? blackMat : silverMat);
-    panel.position.set(Math.sin(a) * (outerRx + 0.9), 11.2, Math.cos(a) * (outerRz + 0.9));
-    panel.rotation.y = Math.atan2(Math.sin(a), Math.cos(a));
+    const panel = new THREE.Mesh(
+      bag.trackGeo(new THREE.BoxGeometry(pt.ds * 1.1, 20.2, 1.2)),
+      isBlack ? blackMat : silverMat,
+    );
+    panel.position.set(pt.x, 10.2, pt.z);
+    panel.rotation.y = pt.yaw;
     facadeGroup.add(panel);
   }
   root.add(facadeGroup);
@@ -107,8 +119,8 @@ export function buildArenaMrvStadium(params: VenueBuildParams): Stadium3DHandles
 
   // Drone sobe da Via Expressa revelando a casca listrada alvinegra com a Serra do Curral ao fundo!
   const sampleIntroCamera = createThreeActDroneSampler({
-    act1StartCam: [86, 42, -148],
-    act1EndCam: [54, 29, -80],
+    act1StartCam: [96, 46, -164],
+    act1EndCam: [62, 32, -96],
     act1StartLook: [0, 12, 20],
     act1EndLook: [0, 9, 4],
     act2EndCam: [24, 13.5, -15],

@@ -313,7 +313,7 @@ export function attachPitchGoalsAndAdboards(
   pitchMesh.receiveShadow = true;
   root.add(pitchMesh);
 
-  const surroundGeo = bag.trackGeo(new THREE.PlaneGeometry(PITCH.WIDTH + 86, PITCH.LENGTH + 86));
+  const surroundGeo = bag.trackGeo(new THREE.PlaneGeometry(PITCH.WIDTH + 132, PITCH.LENGTH + 132));
   const surroundMat = bag.trackMat(
     new THREE.MeshStandardMaterial({
       color: pitchOpts.surroundColorHex ?? '#111622',

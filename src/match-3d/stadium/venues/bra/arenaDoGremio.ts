@@ -7,6 +7,7 @@ import {
   buildOvalBowlStands,
   buildOvalRingRoof,
   createThreeActDroneSampler,
+  sampleUniformBowlRing,
 } from '../../shared/venuePrimitives';
 import { CrowdSeatPoint, Stadium3DHandles, VenueBuildParams } from '../../types';
 
@@ -53,15 +54,20 @@ export function buildArenaDoGremioStadium(params: VenueBuildParams): Stadium3DHa
   const cWhite = new THREE.Color('#F8FAFC');
   const cRival = new THREE.Color(rivalClub?.primaryColor || '#DC2626');
 
+  const innerRx = 46.5;
+  const innerRz = 66.8;
+  const curvePower = 4.6;
+
   buildOvalBowlStands(root, bag, fanPositions, {
-    innerRx: 38.2,
-    innerRz: 55.4,
+    innerRx,
+    innerRz,
+    curvePower,
     tiers: 12,
     riserY: 1.44,
     treadDist: 1.44,
     ringBreakAfterTier: 5,
     ringBreakGapY: 2.1,
-    segments: 42,
+    segments: 54,
     stepMatEven: skyBlueSeatMat,
     stepMatOdd: darkSeatMat,
     ribbonColorHex: '#38BDF8',
@@ -72,18 +78,19 @@ export function buildArenaDoGremioStadium(params: VenueBuildParams): Stadium3DHa
     },
   });
 
-  const outerRx = 38.2 + 12 * 1.44 + 1.2;
-  const outerRz = 55.4 + 12 * 1.44 + 1.2;
+  const outerRx = innerRx + 12 * 1.44 + 1.2;
+  const outerRz = innerRz + 12 * 1.44 + 1.2;
   buildOvalRingRoof(root, bag, {
     outerRx,
     outerRz,
+    curvePower,
     canopyDepth: 15.2,
     heightY: 21.6,
     roofMat: darkRoofMat,
-    segments: 42,
+    segments: 54,
   });
 
-  // Painéis Externos Azuis Iluminados da Arena do Grêmio + Esplanada
+  // Painéis Externos Azuis Iluminados da Arena do Grêmio
   const facadeGroup = new THREE.Group();
   const glowingBlueMat = bag.trackMat(
     new THREE.MeshStandardMaterial({
@@ -93,12 +100,15 @@ export function buildArenaDoGremioStadium(params: VenueBuildParams): Stadium3DHa
       roughness: 0.28,
     }),
   );
-  const panelGeo = bag.trackGeo(new THREE.BoxGeometry(7.8, 17.5, 1.1));
-  for (let s = 0; s < 40; s++) {
-    const a = (s / 40) * Math.PI * 2;
-    const p = new THREE.Mesh(panelGeo, s % 4 === 0 ? darkSeatMat : glowingBlueMat);
-    p.position.set(Math.sin(a) * (outerRx + 0.9), 10.6, Math.cos(a) * (outerRz + 0.9));
-    p.rotation.y = Math.atan2(Math.sin(a), Math.cos(a));
+  const shellPts = sampleUniformBowlRing(outerRx + 0.9, outerRz + 0.9, 44, curvePower - 0.4);
+  for (let s = 0; s < shellPts.length; s++) {
+    const pt = shellPts[s];
+    const p = new THREE.Mesh(
+      bag.trackGeo(new THREE.BoxGeometry(pt.ds * 1.1, 18.8, 1.1)),
+      s % 4 === 0 ? darkSeatMat : glowingBlueMat,
+    );
+    p.position.set(pt.x, 9.8, pt.z);
+    p.rotation.y = pt.yaw;
     facadeGroup.add(p);
   }
   root.add(facadeGroup);
@@ -109,8 +119,8 @@ export function buildArenaDoGremioStadium(params: VenueBuildParams): Stadium3DHa
 
   // Drone vem sobre a Freeway BR-290 enquadrando a Arena iluminada em azul-celeste!
   const sampleIntroCamera = createThreeActDroneSampler({
-    act1StartCam: [92, 46, -152],
-    act1EndCam: [54, 30, -82],
+    act1StartCam: [102, 50, -166],
+    act1EndCam: [62, 33, -98],
     act1StartLook: [0, 12, 0],
     act1EndLook: [0, 9, 6],
     act2EndCam: [24, 13.8, -15],

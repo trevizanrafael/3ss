@@ -4,9 +4,11 @@ import { buildInstancedCrowd } from '../../shared/crowdBuilder';
 import { attachPitchGoalsAndAdboards } from '../../shared/pitchAndGoals';
 import { StadiumResourceBag } from '../../shared/stadiumDisposer';
 import {
+  buildBowlExteriorShell,
   buildOvalBowlStands,
   buildOvalRingRoof,
   createThreeActDroneSampler,
+  sampleUniformBowlRing,
 } from '../../shared/venuePrimitives';
 import { CrowdSeatPoint, Stadium3DHandles, VenueBuildParams } from '../../types';
 
@@ -57,15 +59,20 @@ export function buildBeiraRioStadium(params: VenueBuildParams): Stadium3DHandles
   const cWhite = new THREE.Color('#F8FAFC');
   const cRival = new THREE.Color(rivalClub?.primaryColor || '#0284C7');
 
+  const innerRx = 47.2;
+  const innerRz = 67.8;
+  const curvePower = 4.2;
+
   buildOvalBowlStands(root, bag, fanPositions, {
-    innerRx: 39.6,
-    innerRz: 57.0,
+    innerRx,
+    innerRz,
+    curvePower,
     tiers: 11,
     riserY: 1.38,
     treadDist: 1.52,
     ringBreakAfterTier: 5,
     ringBreakGapY: 1.9,
-    segments: 44,
+    segments: 54,
     stepMatEven: redSeatMat,
     stepMatOdd: whiteConcreteMat,
     ribbonColorHex: '#DC2626',
@@ -76,19 +83,30 @@ export function buildBeiraRioStadium(params: VenueBuildParams): Stadium3DHandles
     },
   });
 
-  const outerRx = 39.6 + 11 * 1.52 + 1.4;
-  const outerRz = 57.0 + 11 * 1.52 + 1.4;
+  const outerRx = innerRx + 11 * 1.52 + 1.4;
+  const outerRz = innerRz + 11 * 1.52 + 1.4;
   buildOvalRingRoof(root, bag, {
     outerRx,
     outerRz,
-    canopyDepth: 15.0,
+    curvePower,
+    canopyDepth: 15.6,
     heightY: 20.2,
     roofMat: leafRoofMat,
-    segments: 44,
+    segments: 54,
   });
 
   // As 52 "Folhas" Triangulares Externas de Membrana PTFE iluminadas em rubro-branco!
   const facadeGroup = new THREE.Group();
+  const shellWallMat = bag.trackMat(new THREE.MeshStandardMaterial({ color: '#7F1D1D', roughness: 0.72 }));
+  buildBowlExteriorShell(facadeGroup, bag, {
+    outerRx,
+    outerRz,
+    curvePower,
+    heightY: 19.8,
+    segments: 54,
+    wallMat: shellWallMat,
+  });
+
   const rubyLeafMat = bag.trackMat(
     new THREE.MeshStandardMaterial({
       color: '#FCA5A5',
@@ -98,11 +116,12 @@ export function buildBeiraRioStadium(params: VenueBuildParams): Stadium3DHandles
     }),
   );
   const leafGeo = bag.trackGeo(new THREE.ConeGeometry(4.4, 21.5, 3));
-  for (let i = 0; i < 52; i++) {
-    const a = (i / 52) * Math.PI * 2;
+  const leafPts = sampleUniformBowlRing(outerRx + 2.0, outerRz + 2.0, 52, curvePower - 0.4);
+  for (let i = 0; i < leafPts.length; i++) {
+    const pt = leafPts[i];
     const leaf = new THREE.Mesh(leafGeo, rubyLeafMat);
-    leaf.position.set(Math.sin(a) * (outerRx + 1.6), 10.8, Math.cos(a) * (outerRz + 1.6));
-    leaf.rotation.y = Math.atan2(Math.sin(a), Math.cos(a));
+    leaf.position.set(pt.x, 10.8, pt.z);
+    leaf.rotation.y = pt.yaw;
     facadeGroup.add(leaf);
   }
   root.add(facadeGroup);
@@ -113,8 +132,8 @@ export function buildBeiraRioStadium(params: VenueBuildParams): Stadium3DHandles
 
   // Drone desliza rasante sobre o reflexo dourado do Lago Guaíba rumo às folhas vermelhas do Beira-Rio!
   const sampleIntroCamera = createThreeActDroneSampler({
-    act1StartCam: [-158, 34, -86],
-    act1EndCam: [-78, 28, -42],
+    act1StartCam: [-168, 36, -94],
+    act1EndCam: [-88, 32, -52],
     act1StartLook: [-10, 11, 0],
     act1EndLook: [0, 9, 4],
     act2EndCam: [24, 14, -15],

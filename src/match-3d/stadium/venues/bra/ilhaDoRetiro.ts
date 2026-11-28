@@ -8,6 +8,7 @@ import {
   buildClassicFloodlights,
   buildOvalBowlStands,
   createThreeActDroneSampler,
+  sampleUniformBowlRing,
 } from '../../shared/venuePrimitives';
 import { CrowdSeatPoint, Stadium3DHandles, VenueBuildParams } from '../../types';
 
@@ -50,13 +51,18 @@ export function buildIlhaDoRetiroStadium(params: VenueBuildParams): Stadium3DHan
   const cYellow = new THREE.Color('#FACC15');
   const cRival = new THREE.Color(rivalClub?.primaryColor || '#F8FAFC');
 
+  const innerRx = 46.6;
+  const innerRz = 66.8;
+  const curvePower = 4.4;
+
   buildOvalBowlStands(root, bag, fanPositions, {
-    innerRx: 38.8,
-    innerRz: 55.8,
+    innerRx,
+    innerRz,
+    curvePower,
     tiers: 10,
     riserY: 1.36,
     treadDist: 1.52,
-    segments: 40,
+    segments: 50,
     stepMatEven: redMat,
     stepMatOdd: blackMat,
     pickFanColor: (ang) => {
@@ -68,33 +74,36 @@ export function buildIlhaDoRetiroStadium(params: VenueBuildParams): Stadium3DHan
 
   // Cobertura histórica sobre as Sociais na lateral Oeste (-X)
   const socialRoof = new THREE.Mesh(
-    bag.trackGeo(new THREE.BoxGeometry(15.5, 0.7, PITCH.LENGTH - 22)),
+    bag.trackGeo(new THREE.BoxGeometry(16.0, 0.7, PITCH.LENGTH - 18)),
     redMat,
   );
-  socialRoof.position.set(-(PITCH.HALF_W + 13.5), 16.8, 0);
+  socialRoof.position.set(-(innerRx + 7.2), 16.8, 0);
   root.add(socialRoof);
 
   buildClassicFloodlights(
     root,
     bag,
     [
-      [-48, -62],
-      [48, -62],
-      [-48, 62],
-      [48, 62],
+      [-60, -76],
+      [60, -76],
+      [-60, 76],
+      [60, 76],
     ],
-    29,
+    31,
   );
 
+  const outerRx = innerRx + 10 * 1.52 + 1.2;
+  const outerRz = innerRz + 10 * 1.52 + 1.2;
   const facadeGroup = new THREE.Group();
-  const wallGeo = bag.trackGeo(new THREE.BoxGeometry(9.2, 14.5, 2.2));
-  for (let i = 0; i < 36; i++) {
-    const a = (i / 36) * Math.PI * 2;
-    const tx = Math.cos(a) * 55.0;
-    const tz = -Math.sin(a) * 72.0;
-    const w = new THREE.Mesh(wallGeo, i % 2 === 0 ? redMat : blackMat);
-    w.position.set(Math.sin(a) * 55.0, 7.25, Math.cos(a) * 72.0);
-    w.rotation.y = Math.atan2(-tz, tx);
+  const shellPts = sampleUniformBowlRing(outerRx + 0.8, outerRz + 0.8, 44, curvePower - 0.4);
+  for (let i = 0; i < shellPts.length; i++) {
+    const pt = shellPts[i];
+    const w = new THREE.Mesh(
+      bag.trackGeo(new THREE.BoxGeometry(pt.ds * 1.1, 15.0, 2.0)),
+      i % 2 === 0 ? redMat : blackMat,
+    );
+    w.position.set(pt.x, 7.5, pt.z);
+    w.rotation.y = pt.yaw;
     facadeGroup.add(w);
   }
   root.add(facadeGroup);
@@ -104,8 +113,8 @@ export function buildIlhaDoRetiroStadium(params: VenueBuildParams): Stadium3DHan
   const crowd = buildInstancedCrowd(root, bag, fanPositions);
 
   const sampleIntroCamera = createThreeActDroneSampler({
-    act1StartCam: [-152, 42, -112],
-    act1EndCam: [-64, 27, -60],
+    act1StartCam: [-162, 46, -122],
+    act1EndCam: [-74, 30, -74],
     act1StartLook: [0, 8, 0],
     act1EndLook: [0, 6, 4],
     act2EndCam: [24, 13.2, -14],

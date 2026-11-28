@@ -53,13 +53,14 @@ export function buildSaoJanuarioStadium(params: VenueBuildParams): Stadium3DHand
 
   // Ferradura Clássica contornando Norte, Leste e Sul (abre no Oeste -X para a Social Neocolonial!)
   buildOvalBowlStands(root, bag, fanPositions, {
-    innerRx: 39.2,
-    innerRz: 56.8,
+    innerRx: 46.6,
+    innerRz: 66.8,
+    curvePower: 4.4,
     tiers: 8,
     riserY: 1.36,
     treadDist: 1.52,
-    segments: 40,
-    skipAngleFn: (ang) => ang < -0.95 && ang > -2.19,
+    segments: 50,
+    skipAngleFn: (ang) => ang < -0.9 && ang > -2.24,
     stepMatEven: whiteMat,
     stepMatOdd: blackMat,
     pickFanColor: () => {
@@ -68,17 +69,18 @@ export function buildSaoJanuarioStadium(params: VenueBuildParams): Stadium3DHand
     },
   });
 
-  // Tribuna Social Reta Histórica no Oeste (-X) com Cobertura Clássica e Cruz de Malta!
+  // Tribuna Social Reta Histórica no Oeste (-X) alinhada com as pontas da ferradura!
+  const westStartX = PITCH.HALF_W + 11.6;
   for (let t = 0; t < 6; t++) {
     const y = 2.2 + t * 1.35;
-    const x = -(PITCH.HALF_W + 5.4 + t * 1.45);
+    const x = -(westStartX + t * 1.45);
     const step = new THREE.Mesh(
-      bag.trackGeo(new THREE.BoxGeometry(1.6, 1.35, 76)),
+      bag.trackGeo(new THREE.BoxGeometry(1.6, 1.35, 86)),
       t % 2 === 0 ? whiteMat : blackMat,
     );
     step.position.set(x, y - 0.3, 0);
     root.add(step);
-    for (let z = -35; z <= 35; z += 2.1) {
+    for (let z = -40; z <= 40; z += 2.1) {
       fanPositions.push({
         x: x + 0.15,
         baseY: y + 0.48,
@@ -90,33 +92,34 @@ export function buildSaoJanuarioStadium(params: VenueBuildParams): Stadium3DHand
   }
 
   const socialRoof = new THREE.Mesh(
-    bag.trackGeo(new THREE.BoxGeometry(13.5, 0.7, 78)),
+    bag.trackGeo(new THREE.BoxGeometry(13.5, 0.7, 88)),
     whiteMat,
   );
-  socialRoof.position.set(-(PITCH.HALF_W + 9.8), 13.6, 0);
+  socialRoof.position.set(-(westStartX + 4.4), 13.6, 0);
   root.add(socialRoof);
 
   // FACHADA NEOCOLONIAL TOMBADA NA AV. ROBERTO DINAMITE (Oeste -X) — protagonista do Drone!
   const facadeGroup = new THREE.Group();
-  const palaceWall = new THREE.Mesh(bag.trackGeo(new THREE.BoxGeometry(2.4, 14.5, 84)), whiteMat);
-  palaceWall.position.set(-51.5, 7.25, 0);
+  const fX = -(westStartX + 12.1);
+  const palaceWall = new THREE.Mesh(bag.trackGeo(new THREE.BoxGeometry(2.4, 14.5, 90)), whiteMat);
+  palaceWall.position.set(fX, 7.25, 0);
   const centralPediment = new THREE.Mesh(bag.trackGeo(new THREE.BoxGeometry(3.2, 18.5, 24)), whiteMat);
-  centralPediment.position.set(-52.2, 9.25, 0);
-  const blackTrim = new THREE.Mesh(bag.trackGeo(new THREE.BoxGeometry(3.4, 1.4, 84.5)), blackMat);
-  blackTrim.position.set(-51.6, 13.8, 0);
+  centralPediment.position.set(fX - 0.7, 9.25, 0);
+  const blackTrim = new THREE.Mesh(bag.trackGeo(new THREE.BoxGeometry(3.4, 1.4, 90.5)), blackMat);
+  blackTrim.position.set(fX - 0.1, 13.8, 0);
   facadeGroup.add(palaceWall, centralPediment, blackTrim);
 
   // Arcos escuros neocoloniais + Cruz de Malta vermelha central
   const archGeo = bag.trackGeo(new THREE.BoxGeometry(0.5, 5.2, 2.8));
-  for (let az = -36; az <= 36; az += 6) {
+  for (let az = -39; az <= 39; az += 6) {
     const arch = new THREE.Mesh(archGeo, blackMat);
-    arch.position.set(-52.8, 3.2, az);
+    arch.position.set(fX - 1.3, 3.2, az);
     facadeGroup.add(arch);
   }
   const crossV = new THREE.Mesh(bag.trackGeo(new THREE.BoxGeometry(0.5, 4.4, 1.3)), crossRedMat);
-  crossV.position.set(-53.95, 14.2, 0);
+  crossV.position.set(fX - 2.45, 14.2, 0);
   const crossH = new THREE.Mesh(bag.trackGeo(new THREE.BoxGeometry(0.5, 1.3, 4.4)), crossRedMat);
-  crossH.position.set(-53.95, 14.2, 0);
+  crossH.position.set(fX - 2.45, 14.2, 0);
   facadeGroup.add(crossV, crossH);
 
   const bannerTex = bag.trackTex(
@@ -126,7 +129,7 @@ export function buildSaoJanuarioStadium(params: VenueBuildParams): Stadium3DHand
     bag.trackGeo(new THREE.PlaneGeometry(42, 4.8)),
     bag.trackMat(new THREE.MeshBasicMaterial({ map: bannerTex })),
   );
-  facadeSign.position.set(-53.9, 9.2, 0);
+  facadeSign.position.set(fX - 2.4, 9.2, 0);
   facadeSign.rotation.y = -Math.PI / 2;
   facadeGroup.add(facadeSign);
   root.add(facadeGroup);
@@ -135,12 +138,12 @@ export function buildSaoJanuarioStadium(params: VenueBuildParams): Stadium3DHand
     root,
     bag,
     [
-      [48, -58],
-      [48, 58],
-      [-48, -58],
-      [-48, 58],
+      [56, -74],
+      [56, 74],
+      [-58, -74],
+      [-58, 74],
     ],
-    27,
+    28,
     '#E2E8F0',
   );
 
@@ -150,10 +153,10 @@ export function buildSaoJanuarioStadium(params: VenueBuildParams): Stadium3DHand
 
   // Drone encara de frente a Fachada Neocolonial de São Januário na Av. Roberto Dinamite com o Rio ao fundo!
   const sampleIntroCamera = createThreeActDroneSampler({
-    act1StartCam: [-128, 42, -72],
-    act1EndCam: [-78, 24, -22],
-    act1StartLook: [-30, 10, 28],
-    act1EndLook: [-20, 8, 0],
+    act1StartCam: [-138, 44, -76],
+    act1EndCam: [-86, 25, -24],
+    act1StartLook: [-34, 10, 28],
+    act1EndLook: [-22, 8, 0],
     act2EndCam: [22, 13, -15],
     act2EndLook: [-8, 2, 0],
   });

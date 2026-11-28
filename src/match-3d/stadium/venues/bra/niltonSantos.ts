@@ -42,8 +42,12 @@ export function buildNiltonSantosStadium(params: VenueBuildParams): Stadium3DHan
     'ESTÁDIO NILTON SANTOS • ESTRELA SOLITÁRIA',
   );
 
+  const innerRx = 52.0;
+  const innerRz = 73.0;
+  const curvePower = 3.4;
+
   // Pista Olímpica Azul-Royal característica do Engenhão!
-  buildRunningTrackRing(root, bag, '#1D4ED8', 46.5, 64.5);
+  buildRunningTrackRing(root, bag, '#1D4ED8', innerRx - 0.3, innerRz - 0.3, curvePower);
 
   const blackSeatMat = bag.trackMat(new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.72 }));
   const whiteSeatMat = bag.trackMat(new THREE.MeshStandardMaterial({ color: '#F1F5F9', roughness: 0.68 }));
@@ -55,47 +59,48 @@ export function buildNiltonSantosStadium(params: VenueBuildParams): Stadium3DHan
   const cBlack = new THREE.Color('#111827');
   const cWhite = new THREE.Color('#F8FAFC');
 
-  // Arquibancada mais afastada por conta da pista olímpica (innerRx=45.5, innerRz=63.5)
+  // Arquibancada mais afastada por conta da pista olímpica
   buildOvalBowlStands(root, bag, fanPositions, {
-    innerRx: 45.5,
-    innerRz: 63.5,
+    innerRx,
+    innerRz,
+    curvePower,
     tiers: 9,
     riserY: 1.35,
-    treadDist: 1.6,
+    treadDist: 1.58,
     ringBreakAfterTier: 4,
     ringBreakGapY: 1.8,
-    segments: 42,
+    segments: 52,
     stepMatEven: blackSeatMat,
     stepMatOdd: whiteSeatMat,
     ribbonColorHex: '#F8FAFC',
     pickFanColor: () => (Math.random() < 0.56 ? cBlack : cWhite),
   });
 
-  const outerRx = 45.5 + 9 * 1.6 + 1.2;
-  const outerRz = 63.5 + 9 * 1.6 + 1.2;
+  const outerRx = innerRx + 9 * 1.58 + 1.2;
+  const outerRz = innerRz + 9 * 1.58 + 1.2;
   buildOvalRingRoof(root, bag, {
     outerRx,
     outerRz,
-    canopyDepth: 13.5,
+    curvePower,
+    canopyDepth: 14.5,
     heightY: 17.5,
     roofMat: steelWhiteMat,
-    segments: 42,
+    segments: 52,
     // No Engenhão as duas curvas Norte/Sul são mais abertas e as laterais são cobertas pelos arcos!
     skipAngleFn: (ang) => Math.abs(ang) < 0.48 || Math.abs(ang) > Math.PI - 0.48,
   });
 
-  // ARCOS METÁLICOS MONUMENTAIS DO ENGENHÃO (Cruzando Norte-Sul sobre o Setor Oeste e visíveis no Drone!)
+  // ARCOS METÁLICOS MONUMENTAIS DO ENGENHÃO (Cruzando Norte-Sul sobre os Setores Oeste e Leste!)
   const archGroup = new THREE.Group();
   const segCount = 22;
-  for (const archX of [-54.5, 62.5]) {
-    // O arco Leste fica em x=62.5 bem atrás e acima da câmera TV (x=41.5, y=22.8), zero obstrução!
+  for (const archX of [-(outerRx + 1.2), outerRx + 1.2]) {
     for (let i = 0; i < segCount; i++) {
       const u0 = i / segCount - 0.5;
       const u1 = (i + 1) / segCount - 0.5;
-      const z0 = u0 * 168;
-      const z1 = u1 * 168;
-      const y0 = 15.5 + (1 - 4 * u0 * u0) * 21.5;
-      const y1 = 15.5 + (1 - 4 * u1 * u1) * 21.5;
+      const z0 = u0 * 188;
+      const z1 = u1 * 188;
+      const y0 = 15.5 + (1 - 4 * u0 * u0) * 22.5;
+      const y1 = 15.5 + (1 - 4 * u1 * u1) * 22.5;
       const dz = z1 - z0;
       const dy = y1 - y0;
       const len = Math.hypot(dz, dy);
@@ -112,8 +117,8 @@ export function buildNiltonSantosStadium(params: VenueBuildParams): Stadium3DHan
   const crowd = buildInstancedCrowd(root, bag, fanPositions);
 
   const sampleIntroCamera = createThreeActDroneSampler({
-    act1StartCam: [-112, 60, -148],
-    act1EndCam: [-64, 34, -76],
+    act1StartCam: [-124, 64, -162],
+    act1EndCam: [-72, 36, -92],
     act1StartLook: [8, 18, 65],
     act1EndLook: [0, 8, 8],
     act2EndCam: [24, 14, -16],

@@ -4,6 +4,7 @@ import { buildInstancedCrowd } from '../../shared/crowdBuilder';
 import { attachPitchGoalsAndAdboards } from '../../shared/pitchAndGoals';
 import { StadiumResourceBag } from '../../shared/stadiumDisposer';
 import {
+  buildBowlExteriorShell,
   buildClassicFloodlights,
   buildOvalBowlStands,
   createThreeActDroneSampler,
@@ -50,15 +51,21 @@ export function buildBarradaoStadium(params: VenueBuildParams): Stadium3DHandles
   const cBlack = new THREE.Color('#09090B');
   const cRival = new THREE.Color(rivalClub?.primaryColor || '#2563EB');
 
+  const innerRx = 46.6;
+  const innerRz = 66.8;
+  const curvePower = 4.4;
+  const isNorthOpening = (ang: number) => Math.abs(ang) > Math.PI - 0.52;
+
   // Ferradura única escavada no barranco, aberta no Norte (-Z -> |ang| > PI - 0.52) e SEM cobertura!
   buildOvalBowlStands(root, bag, fanPositions, {
-    innerRx: 38.6,
-    innerRz: 55.8,
+    innerRx,
+    innerRz,
+    curvePower,
     tiers: 10,
     riserY: 1.38,
-    treadDist: 1.54,
-    segments: 40,
-    skipAngleFn: (ang) => Math.abs(ang) > Math.PI - 0.52,
+    treadDist: 1.52,
+    segments: 50,
+    skipAngleFn: isNorthOpening,
     stepMatEven: redStepMat,
     stepMatOdd: blackStepMat,
     pickFanColor: (ang) => {
@@ -68,8 +75,8 @@ export function buildBarradaoStadium(params: VenueBuildParams): Stadium3DHandles
   });
 
   // Prédio de Camarotes/Vestiários + Placar Rubro-Negro na abertura Norte (-Z)
-  const northAdmin = new THREE.Mesh(bag.trackGeo(new THREE.BoxGeometry(34, 9.5, 8.5)), blackStepMat);
-  northAdmin.position.set(0, 4.75, -62.5);
+  const northAdmin = new THREE.Mesh(bag.trackGeo(new THREE.BoxGeometry(36, 9.5, 8.5)), blackStepMat);
+  northAdmin.position.set(0, 4.75, -(innerRz + 5.8));
   const bannerTex = bag.trackTex(
     createVenueBannerTexture('EC VITÓRIA • 1899', 'BEM-VINDO AO BARRADÃO', '#09090B', '#DC2626', '#F8FAFC'),
   );
@@ -77,33 +84,35 @@ export function buildBarradaoStadium(params: VenueBuildParams): Stadium3DHandles
     bag.trackGeo(new THREE.BoxGeometry(24, 5.2, 0.8)),
     bag.trackMat(new THREE.MeshBasicMaterial({ map: bannerTex })),
   );
-  scoreboard.position.set(0, 12.5, -58.2);
+  scoreboard.position.set(0, 12.5, -(innerRz + 1.2));
   root.add(northAdmin, scoreboard);
 
   buildClassicFloodlights(
     root,
     bag,
     [
-      [-48, -62],
-      [48, -62],
-      [-48, 62],
-      [48, 62],
+      [-60, -76],
+      [60, -76],
+      [-60, 76],
+      [60, 76],
     ],
-    29,
+    31,
   );
 
   // Talude verde externo do vale onde o Barradão é encravado
+  const outerRx = innerRx + 10 * 1.52 + 1.4;
+  const outerRz = innerRz + 10 * 1.52 + 1.4;
   const facadeGroup = new THREE.Group();
   const bermMat = bag.trackMat(new THREE.MeshStandardMaterial({ color: '#14532D', roughness: 0.92 }));
-  const bermGeo = bag.trackGeo(new THREE.BoxGeometry(9.5, 13.5, 4.5));
-  for (let i = 0; i < 32; i++) {
-    const a = -Math.PI + (i / 32) * Math.PI * 2;
-    if (Math.abs(a) > Math.PI - 0.52) continue;
-    const b = new THREE.Mesh(bermGeo, bermMat);
-    b.position.set(Math.sin(a) * 55.5, 6.5, Math.cos(a) * 72.5);
-    b.rotation.y = Math.atan2(Math.sin(a), Math.cos(a));
-    facadeGroup.add(b);
-  }
+  buildBowlExteriorShell(facadeGroup, bag, {
+    outerRx,
+    outerRz,
+    curvePower,
+    heightY: 14.5,
+    segments: 44,
+    wallMat: bermMat,
+    skipAngleFn: isNorthOpening,
+  });
   root.add(facadeGroup);
 
   const ssaCity = buildSalvadorCityscape(bag, 'BARRADAO');
@@ -112,8 +121,8 @@ export function buildBarradaoStadium(params: VenueBuildParams): Stadium3DHandles
 
   // Drone entra pela abertura Norte sobre o vale verde de Canabrava revelando a ferradura rubro-negra!
   const sampleIntroCamera = createThreeActDroneSampler({
-    act1StartCam: [-24, 38, -148],
-    act1EndCam: [-10, 24, -82],
+    act1StartCam: [-26, 40, -162],
+    act1EndCam: [-10, 26, -98],
     act1StartLook: [0, 8, 20],
     act1EndLook: [0, 6, 8],
     act2EndCam: [24, 13.0, -14],

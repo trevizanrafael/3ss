@@ -7,6 +7,7 @@ import {
   buildOvalBowlStands,
   buildOvalRingRoof,
   createThreeActDroneSampler,
+  sampleUniformBowlRing,
 } from '../../shared/venuePrimitives';
 import { CrowdSeatPoint, Stadium3DHandles, VenueBuildParams } from '../../types';
 
@@ -53,15 +54,20 @@ export function buildAllianzParqueStadium(params: VenueBuildParams): Stadium3DHa
   const cWhite = new THREE.Color('#F8FAFC');
   const cRival = new THREE.Color(rivalClub?.primaryColor || '#FACC15');
 
+  const innerRx = 46.5;
+  const innerRz = 66.6;
+  const curvePower = 4.6;
+
   buildOvalBowlStands(root, bag, fanPositions, {
-    innerRx: 38.0,
-    innerRz: 55.2,
+    innerRx,
+    innerRz,
+    curvePower,
     tiers: 11,
     riserY: 1.46,
     treadDist: 1.42,
     ringBreakAfterTier: 5,
     ringBreakGapY: 2.2,
-    segments: 40,
+    segments: 52,
     stepMatEven: emeraldSeatMat,
     stepMatOdd: darkConcreteMat,
     ribbonColorHex: '#22C55E',
@@ -72,15 +78,16 @@ export function buildAllianzParqueStadium(params: VenueBuildParams): Stadium3DHa
     },
   });
 
-  const outerRx = 38.0 + 11 * 1.42 + 1.2;
-  const outerRz = 55.2 + 11 * 1.42 + 1.2;
+  const outerRx = innerRx + 11 * 1.42 + 1.2;
+  const outerRz = innerRz + 11 * 1.42 + 1.2;
   buildOvalRingRoof(root, bag, {
     outerRx,
     outerRz,
+    curvePower,
     canopyDepth: 14.5,
     heightY: 20.8,
     roofMat: zincRoofMat,
-    segments: 40,
+    segments: 52,
   });
 
   // Treliça metálica icônica do Anfiteatro do Gol Norte (-Z)
@@ -88,28 +95,31 @@ export function buildAllianzParqueStadium(params: VenueBuildParams): Stadium3DHa
     new THREE.MeshStandardMaterial({ color: '#94A3B8', roughness: 0.32, metalness: 0.72 }),
   );
   const northArch = new THREE.Mesh(bag.trackGeo(new THREE.BoxGeometry(38, 2.4, 2.2)), steelMat);
-  northArch.position.set(0, 22.8, -58.5);
+  northArch.position.set(0, 22.8, -(innerRz + 3.2));
   root.add(northArch);
 
   // Casca Externa em Fitas de Aço Inox Escovado + Fendas de LED Verde!
   const facadeGroup = new THREE.Group();
   const greenLedMat = bag.trackMat(new THREE.MeshBasicMaterial({ color: '#22C55E' }));
+  const shellPts = sampleUniformBowlRing(outerRx + 0.9, outerRz + 0.9, 44, curvePower - 0.4);
   for (const ry of [5.5, 10.2, 14.8, 19.2]) {
-    for (let s = 0; s < 36; s++) {
-      const a = (s / 36) * Math.PI * 2;
-      const sx = Math.sin(a) * (outerRx + 0.9);
-      const sz = Math.cos(a) * (outerRz + 0.9);
-      const yaw = Math.atan2(sx, sz);
-
-      const band = new THREE.Mesh(bag.trackGeo(new THREE.BoxGeometry(9.6, 2.6, 0.65)), steelMat);
-      band.position.set(sx, ry, sz);
-      band.rotation.y = yaw;
+    for (let s = 0; s < shellPts.length; s++) {
+      const pt = shellPts[s];
+      const band = new THREE.Mesh(
+        bag.trackGeo(new THREE.BoxGeometry(pt.ds * 1.1, 2.6, 0.65)),
+        steelMat,
+      );
+      band.position.set(pt.x, ry, pt.z);
+      band.rotation.y = pt.yaw;
       facadeGroup.add(band);
 
       if (s % 2 === 0) {
-        const led = new THREE.Mesh(bag.trackGeo(new THREE.BoxGeometry(8.2, 0.38, 0.72)), greenLedMat);
-        led.position.set(sx, ry - 1.55, sz);
-        led.rotation.y = yaw;
+        const led = new THREE.Mesh(
+          bag.trackGeo(new THREE.BoxGeometry(pt.ds * 0.92, 0.38, 0.72)),
+          greenLedMat,
+        );
+        led.position.set(pt.x, ry - 1.55, pt.z);
+        led.rotation.y = pt.yaw;
         facadeGroup.add(led);
       }
     }
@@ -122,8 +132,8 @@ export function buildAllianzParqueStadium(params: VenueBuildParams): Stadium3DHa
 
   // Drone vem sobre a Av. Francisco Matarazzo entre os prédios de Perdizes rumo ao Gol Norte!
   const sampleIntroCamera = createThreeActDroneSampler({
-    act1StartCam: [-78, 52, -148],
-    act1EndCam: [-46, 31, -82],
+    act1StartCam: [-88, 56, -162],
+    act1EndCam: [-52, 34, -98],
     act1StartLook: [0, 14, 0],
     act1EndLook: [0, 9, 8],
     act2EndCam: [24, 13.5, -15],

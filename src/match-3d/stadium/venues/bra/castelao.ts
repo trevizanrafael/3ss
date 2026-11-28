@@ -4,6 +4,7 @@ import { buildInstancedCrowd } from '../../shared/crowdBuilder';
 import { attachPitchGoalsAndAdboards } from '../../shared/pitchAndGoals';
 import { StadiumResourceBag } from '../../shared/stadiumDisposer';
 import {
+  buildBowlExteriorShell,
   buildOvalBowlStands,
   buildOvalRingRoof,
   createThreeActDroneSampler,
@@ -52,15 +53,20 @@ export function buildCastelaoStadium(params: VenueBuildParams): Stadium3DHandles
   const c3 = new THREE.Color('#F8FAFC');
   const cRival = new THREE.Color(rivalClub?.primaryColor || (isCeara ? '#1D4ED8' : '#09090B'));
 
+  const innerRx = 47.4;
+  const innerRz = 68.0;
+  const curvePower = 4.2;
+
   buildOvalBowlStands(root, bag, fanPositions, {
-    innerRx: 39.8,
-    innerRz: 57.2,
+    innerRx,
+    innerRz,
+    curvePower,
     tiers: 11,
     riserY: 1.38,
     treadDist: 1.54,
     ringBreakAfterTier: 5,
     ringBreakGapY: 1.95,
-    segments: 44,
+    segments: 54,
     stepMatEven: concreteMat,
     ribbonColorHex: isCeara ? '#111827' : '#DC2626',
     pickFanColor: (ang) => {
@@ -70,27 +76,32 @@ export function buildCastelaoStadium(params: VenueBuildParams): Stadium3DHandles
     },
   });
 
-  const outerRx = 39.8 + 11 * 1.54 + 1.4;
-  const outerRz = 57.2 + 11 * 1.54 + 1.4;
+  const outerRx = innerRx + 11 * 1.54 + 1.4;
+  const outerRz = innerRz + 11 * 1.54 + 1.4;
   buildOvalRingRoof(root, bag, {
     outerRx,
     outerRz,
+    curvePower,
     canopyDepth: 15.6,
     heightY: 20.5,
     roofMat: silverRoofMat,
-    segments: 44,
+    segments: 54,
   });
 
-  // Pilares inclinados aerodinâmicos em aço prateado do Castelão
+  // Pilares inclinados aerodinâmicos em aço prateado + casca fechada do Castelão
   const facadeGroup = new THREE.Group();
-  const strutGeo = bag.trackGeo(new THREE.BoxGeometry(1.1, 21.0, 2.8));
-  for (let i = 0; i < 48; i++) {
-    const a = (i / 48) * Math.PI * 2;
-    const s = new THREE.Mesh(strutGeo, silverRoofMat);
-    s.position.set(Math.sin(a) * (outerRx + 1.2), 10.5, Math.cos(a) * (outerRz + 1.2));
-    s.rotation.y = Math.atan2(Math.sin(a), Math.cos(a));
-    facadeGroup.add(s);
-  }
+  const shellSlateMat = bag.trackMat(new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.72 }));
+  buildBowlExteriorShell(facadeGroup, bag, {
+    outerRx,
+    outerRz,
+    curvePower,
+    heightY: 20.4,
+    segments: 48,
+    wallMat: shellSlateMat,
+    ribMat: silverRoofMat,
+    ribWidth: 1.1,
+    ribDepth: 2.8,
+  });
   root.add(facadeGroup);
 
   const forCity = buildNorteInteriorCityscape(bag, 'FORTALEZA');
@@ -98,8 +109,8 @@ export function buildCastelaoStadium(params: VenueBuildParams): Stadium3DHandles
   const crowd = buildInstancedCrowd(root, bag, fanPositions);
 
   const sampleIntroCamera = createThreeActDroneSampler({
-    act1StartCam: [-108, 48, -148],
-    act1EndCam: [-58, 31, -80],
+    act1StartCam: [-118, 52, -164],
+    act1EndCam: [-66, 34, -96],
     act1StartLook: [0, 11, 0],
     act1EndLook: [0, 8, 6],
     act2EndCam: [24, 14, -15],
