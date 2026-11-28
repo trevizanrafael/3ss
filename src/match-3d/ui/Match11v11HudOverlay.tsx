@@ -1,10 +1,12 @@
 import React from 'react';
 import { ClubData } from '../../data/clubs/types';
+import { CompetitionTheme } from '../../data/world/competitionThemes';
 import { CareerPlayer } from '../../domains/player/playerTypes';
 import { useGamepadStore } from '../../shared/gamepad/gamepadStore';
 import { ClubCrest } from '../../shared/ui/ClubCrest';
 import { PITCH } from '../physics/pitchConstants';
 import { ReplayCameraAngle } from '../replay/goalReplaySystem';
+import { BroadcastScorebug, BroadcastTransitionWipe } from './BroadcastScorebug';
 
 export type MatchCameraPreset = 'BROADCAST_TV' | 'PRO_TACTICAL' | 'PRO_CLOSE';
 export type RadarDisplayMode = 'AUTO_FADE' | 'ALWAYS_VISIBLE' | 'HIDDEN';
@@ -50,9 +52,12 @@ export interface Match11v11HudSnapshot {
   pauseTab: 'MAIN' | 'SETTINGS';
   pauseMenuIndex: number;
   isReplayActive: boolean;
+  replayKind: 'GOAL' | 'HIGHLIGHT' | 'INSTANT';
   replayPass: 1 | 2;
   replayAngle: ReplayCameraAngle;
   replayScorerText: string;
+  wipeProgress01: number;
+  introActive: boolean;
   stamina: number;
   maxStamina: number;
   powerPct: number;
@@ -77,6 +82,7 @@ interface Match11v11HudOverlayProps {
   derbyName: string;
   stadiumLabel?: string;
   isCareerMatch?: boolean;
+  competitionTheme: CompetitionTheme;
   accentColor: string;
   hud: Match11v11HudSnapshot;
   onResume: () => void;
@@ -87,6 +93,7 @@ interface Match11v11HudOverlayProps {
   onCycleCamera: () => void;
   onCycleRadarMode: () => void;
   onSkipReplay: () => void;
+  onSkipIntro?: () => void;
   onRestartMatch: () => void;
   onConfirmCareerFinish?: () => void;
   onSimulateRestOfMatch?: () => void;
@@ -119,6 +126,7 @@ export const Match11v11HudOverlay: React.FC<Match11v11HudOverlayProps> = ({
   derbyName,
   stadiumLabel,
   isCareerMatch = false,
+  competitionTheme,
   accentColor,
   hud,
   onResume,
@@ -129,6 +137,7 @@ export const Match11v11HudOverlay: React.FC<Match11v11HudOverlayProps> = ({
   onCycleCamera,
   onCycleRadarMode,
   onSkipReplay,
+  onSkipIntro,
   onRestartMatch,
   onConfirmCareerFinish,
   onSimulateRestOfMatch,
@@ -152,42 +161,155 @@ export const Match11v11HudOverlay: React.FC<Match11v11HudOverlayProps> = ({
   const toRadarLeftPct = (z: number) => ((PITCH.HALF_L - z) / PITCH.LENGTH) * 100;
   const toRadarTopPct = (x: number) => ((x + PITCH.HALF_W) / PITCH.WIDTH) * 100;
 
-  // 1. MODO REPLAY DE TRANSMISSÃO (Ângulo aberto + troca de câmera no Y + pular no A!)
-  if (hud.isReplayActive) {
+  // 0. CERIMÔNIA DE ENTRADA / APRESENTAÇÃO DE TRANSMISSÃO (100% Passável no [A]!)
+  if (hud.introActive) {
     return (
-      <div className="pointer-events-none absolute inset-0 z-30 flex flex-col justify-between p-6 select-none">
-        <div className="flex items-center justify-between">
-          <div className="bg-[#0B0B0D]/88 border-l-4 border-l-[#EF4444] border border-white/15 px-4 py-2 flex items-center gap-3 backdrop-blur-md">
-            <span className="w-2.5 h-2.5 bg-[#EF4444] inline-block animate-pulse" />
-            <div>
-              <div className="text-[10px] font-condensed uppercase tracking-[0.24em] text-[#C8A45D] font-bold">
-                REPLAY {hud.replayPass}/2 • {REPLAY_ANGLE_LABELS[hud.replayAngle]}
-                {hud.replayPass === 2 ? ' (CÂMERA LENTA)' : ''}
-              </div>
-              <div className="font-condensed uppercase font-extrabold text-xl text-[#F5F5F7] leading-none mt-0.5">
-                {hud.replayScorerText || `${homeClub.shortName} ${hud.homeGoals} : ${hud.awayGoals} ${rivalClub.shortName}`}
+      <>
+        <BroadcastTransitionWipe theme={competitionTheme} progress01={hud.wipeProgress01} />
+        <div className="pointer-events-none absolute inset-0 z-30 flex flex-col justify-between p-6 select-none">
+          <div className="flex items-center justify-between">
+            <div
+              style={{ borderLeftColor: competitionTheme.accentPrimary }}
+              className="bg-[#0B0B0D]/88 border border-white/15 border-l-4 px-4 py-2 flex items-center gap-3 backdrop-blur-md"
+            >
+              {competitionTheme.logoUrl && (
+                <img src={competitionTheme.logoUrl} alt="" className="w-7 h-7 object-contain" />
+              )}
+              <div>
+                <div
+                  style={{ color: competitionTheme.accentPrimary }}
+                  className="text-[10px] font-condensed uppercase tracking-[0.24em] font-bold"
+                >
+                  TRANSMISSÃO OFICIAL AO VIVO
+                </div>
+                <div className="font-condensed uppercase font-extrabold text-lg text-white leading-none mt-0.5">
+                  {competitionTheme.shortLabel} {stadiumLabel ? `• ${stadiumLabel}` : ''}
+                </div>
               </div>
             </div>
           </div>
-        </div>
 
-        <div className="flex items-center justify-end gap-2.5 pointer-events-auto">
-          <button
-            type="button"
-            onClick={onCycleReplayAngle}
-            className="bg-[#0B0B0D]/88 hover:bg-[#1C1F28] border border-white/20 px-4 py-2 font-condensed uppercase font-bold text-xs tracking-wider text-[#C8A45D] cursor-pointer"
-          >
-            [{lblThrough}] CÂMERA: {REPLAY_ANGLE_LABELS[hud.replayAngle]}
-          </button>
-          <button
-            type="button"
-            onClick={onSkipReplay}
-            className="bg-[#F5F5F7] hover:bg-[#E2E8F0] text-[#0B0B0D] px-5 py-2 font-condensed uppercase font-extrabold text-xs tracking-wider cursor-pointer"
-          >
-            [{lblConfirm} / ESPAÇO] CONTINUAR ›
-          </button>
+          <div className="flex items-end justify-between gap-4">
+            <div
+              style={{ borderTopColor: competitionTheme.accentPrimary }}
+              className="bg-[#0B0B0D]/90 border border-white/20 border-t-4 px-6 py-4 backdrop-blur-md max-w-2xl"
+            >
+              <div className="text-[10px] font-condensed uppercase tracking-[0.25em] text-[#9498A3] font-bold">
+                {derbyName} • ESQUEMAS {hud.homeFormationLabel} × {hud.awayFormationLabel}
+              </div>
+              <div className="flex items-center gap-4 mt-2">
+                <div className="flex items-center gap-2">
+                  <ClubCrest clubId={homeClub.id} size="md" />
+                  <span className="font-condensed uppercase font-extrabold text-2xl text-white">
+                    {homeClub.name}
+                  </span>
+                </div>
+                <span
+                  style={{ color: competitionTheme.accentPrimary }}
+                  className="font-condensed font-extrabold text-xl"
+                >
+                  ×
+                </span>
+                <div className="flex items-center gap-2">
+                  <span className="font-condensed uppercase font-extrabold text-2xl text-white">
+                    {rivalClub.name}
+                  </span>
+                  <ClubCrest clubId={rivalClub.id} size="md" />
+                </div>
+              </div>
+              <div className="mt-2 pt-2 border-t border-white/10 flex items-center gap-3 text-xs font-condensed uppercase tracking-wider text-[#E2E8F0]">
+                <span
+                  style={{
+                    backgroundColor: competitionTheme.accentPrimary,
+                    color: competitionTheme.textOnAccent,
+                  }}
+                  className="px-2 py-0.5 font-extrabold"
+                >
+                  DESTAQUE #{player.shirtNumber}
+                </span>
+                <span className="font-bold">
+                  {player.fullName} ({player.position} • OVR {player.overall})
+                </span>
+              </div>
+            </div>
+
+            <div className="pointer-events-auto">
+              <button
+                type="button"
+                onClick={onSkipIntro}
+                className="bg-[#F5F5F7] hover:bg-[#E2E8F0] text-[#0B0B0D] px-5 py-2.5 font-condensed uppercase font-extrabold text-xs tracking-wider cursor-pointer"
+              >
+                [{lblConfirm} / ESPAÇO] PULAR ENTRADA ›
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
+      </>
+    );
+  }
+
+  // 1. MODO REPLAY DE TRANSMISSÃO (Gol 2 ângulos OU Lance de Quase-Gol / Defesaça!)
+  if (hud.isReplayActive) {
+    const replayBadgeColor =
+      hud.replayKind === 'HIGHLIGHT' ? competitionTheme.accentPrimary : '#EF4444';
+    const replayHeaderText =
+      hud.replayKind === 'HIGHLIGHT'
+        ? `REPLAY DO LANCE • ${REPLAY_ANGLE_LABELS[hud.replayAngle]}`
+        : hud.replayKind === 'INSTANT'
+          ? `REPLAY INSTANTÂNEO • ${REPLAY_ANGLE_LABELS[hud.replayAngle]}`
+          : `REPLAY ${hud.replayPass}/2 • ${REPLAY_ANGLE_LABELS[hud.replayAngle]}${
+              hud.replayPass === 2 ? ' (CÂMERA LENTA)' : ''
+            }`;
+
+    return (
+      <>
+        <BroadcastTransitionWipe theme={competitionTheme} progress01={hud.wipeProgress01} />
+        <div className="pointer-events-none absolute inset-0 z-30 flex flex-col justify-between p-6 select-none">
+          <div className="flex items-center justify-between">
+            <div
+              style={{ borderLeftColor: replayBadgeColor }}
+              className="bg-[#0B0B0D]/90 border-l-4 border border-white/15 px-4 py-2 flex items-center gap-3 backdrop-blur-md"
+            >
+              {competitionTheme.logoUrl ? (
+                <img src={competitionTheme.logoUrl} alt="" className="w-6 h-6 object-contain" />
+              ) : (
+                <span
+                  style={{ backgroundColor: replayBadgeColor }}
+                  className="w-2.5 h-2.5 inline-block animate-pulse"
+                />
+              )}
+              <div>
+                <div
+                  style={{ color: competitionTheme.accentPrimary }}
+                  className="text-[10px] font-condensed uppercase tracking-[0.24em] font-bold"
+                >
+                  {replayHeaderText}
+                </div>
+                <div className="font-condensed uppercase font-extrabold text-xl text-[#F5F5F7] leading-none mt-0.5">
+                  {hud.replayScorerText || `${homeClub.shortName} ${hud.homeGoals} : ${hud.awayGoals} ${rivalClub.shortName}`}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-2.5 pointer-events-auto">
+            <button
+              type="button"
+              onClick={onCycleReplayAngle}
+              className="bg-[#0B0B0D]/88 hover:bg-[#1C1F28] border border-white/20 px-4 py-2 font-condensed uppercase font-bold text-xs tracking-wider text-[#C8A45D] cursor-pointer"
+            >
+              [{lblThrough}] CÂMERA: {REPLAY_ANGLE_LABELS[hud.replayAngle]}
+            </button>
+            <button
+              type="button"
+              onClick={onSkipReplay}
+              className="bg-[#F5F5F7] hover:bg-[#E2E8F0] text-[#0B0B0D] px-5 py-2 font-condensed uppercase font-extrabold text-xs tracking-wider cursor-pointer"
+            >
+              [{lblConfirm} / ESPAÇO] CONTINUAR ›
+            </button>
+          </div>
+        </div>
+      </>
     );
   }
 
@@ -560,76 +682,36 @@ export const Match11v11HudOverlay: React.FC<Match11v11HudOverlayProps> = ({
     hud.radarMode === 'AUTO_FADE' && ballOrUserInBottomZone ? 0.13 : 0.78;
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between p-4 select-none">
-      {/* TOPO: Scorebug compacto à esquerda (com ticker embutido embaixo dele) + Botão discreto de Pausa */}
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex flex-col items-start">
-          <div
-            style={{ borderLeftColor: accentColor }}
-            className="bg-[#0B0B0D]/86 border border-white/15 border-l-4 px-3 py-1.5 flex items-center gap-2.5 backdrop-blur-md"
-          >
-            <div className="flex items-center gap-1.5">
-              <ClubCrest clubId={homeClub.id} size="sm" />
-              <span className="font-condensed uppercase font-extrabold text-base text-[#F5F5F7] tracking-wide">
-                {homeClub.shortName}
-              </span>
-              <span
-                className="w-1 h-3.5 inline-block"
-                style={{ backgroundColor: homeClub.primaryColor || '#2DBE60' }}
-              />
-            </div>
+    <>
+      <BroadcastTransitionWipe theme={competitionTheme} progress01={hud.wipeProgress01} />
+      <div className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between p-4 select-none">
+        {/* TOPO: Scorebug Oficial Exclusivo do Campeonato + Botão discreto de Pausa */}
+        <div className="flex items-start justify-between gap-4">
+          <BroadcastScorebug
+            theme={competitionTheme}
+            homeClub={homeClub}
+            rivalClub={rivalClub}
+            awayRenderClub={awayRenderClub}
+            homeGoals={hud.homeGoals}
+            awayGoals={hud.awayGoals}
+            matchMinute={hud.matchMinute}
+            matchSecond={hud.matchSecond}
+            stoppageMinutes={hud.stoppageMinutes}
+            inStoppageTime={hud.inStoppageTime}
+            half={hud.half}
+            ticker={hud.scorebugTicker}
+          />
 
-            <div className="bg-[#141720] border border-white/10 px-2 py-0.5 font-condensed font-extrabold text-lg text-[#F5F5F7] tabular-nums leading-none">
-              {hud.homeGoals} : {hud.awayGoals}
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <span
-                className="w-1 h-3.5 inline-block"
-                style={{ backgroundColor: awayRenderClub.primaryColor || '#F5F5F7' }}
-              />
-              <span className="font-condensed uppercase font-extrabold text-base text-[#F5F5F7] tracking-wide">
-                {rivalClub.shortName}
-              </span>
-              <ClubCrest clubId={rivalClub.id} size="sm" />
-            </div>
-
-            <div className="pl-2 border-l border-white/15 flex items-center gap-1.5">
-              <span className="font-condensed font-extrabold text-base text-[#F5F5F7] tabular-nums">
-                {String(hud.matchMinute).padStart(2, '0')}:{String(hud.matchSecond).padStart(2, '0')}
-              </span>
-              {hud.inStoppageTime && hud.stoppageMinutes > 0 && (
-                <span className="px-1 bg-[#C8A45D] text-[#0B0B0D] font-condensed font-extrabold text-[11px]">
-                  +{hud.stoppageMinutes}&apos;
-                </span>
-              )}
-              <span className="text-[10px] font-condensed uppercase tracking-wider text-[#9498A3] font-bold">
-                {hud.half === 'HT' ? 'INT' : `${hud.half}ºT`}
-              </span>
-            </div>
-          </div>
-
-          {/* Ticker discreto colado sob o placar no canto superior esquerdo (NUNCA tampa o campo!) */}
-          {hud.scorebugTicker && (
-            <div
-              style={{ borderLeftColor: hud.scorebugTicker.color, color: hud.scorebugTicker.color }}
-              className="bg-[#0B0B0D]/82 border border-t-0 border-white/10 border-l-4 px-3 py-0.5 font-condensed uppercase font-extrabold text-xs tracking-wider"
+          <div className="pointer-events-auto">
+            <button
+              type="button"
+              onClick={onTogglePause}
+              className="px-2.5 py-1 bg-[#0B0B0D]/65 hover:bg-[#1C1F28] border border-white/15 font-condensed uppercase font-bold text-[11px] tracking-wider text-[#D4D7E0] cursor-pointer"
             >
-              {hud.scorebugTicker.text}
-            </div>
-          )}
+              PAUSA ({lblStart} / ESC)
+            </button>
+          </div>
         </div>
-
-        <div className="pointer-events-auto">
-          <button
-            type="button"
-            onClick={onTogglePause}
-            className="px-2.5 py-1 bg-[#0B0B0D]/65 hover:bg-[#1C1F28] border border-white/15 font-condensed uppercase font-bold text-[11px] tracking-wider text-[#D4D7E0] cursor-pointer"
-          >
-            PAUSA ({lblStart} / ESC)
-          </button>
-        </div>
-      </div>
 
       {/* RODAPÉ: Duas Barrinhas FIFA (Esq) + Radar 2D Auto-Transparente (Centro) */}
       <div className="grid grid-cols-12 items-end gap-4">
@@ -726,5 +808,6 @@ export const Match11v11HudOverlay: React.FC<Match11v11HudOverlayProps> = ({
         <div className="col-span-4" />
       </div>
     </div>
+    </>
   );
 };

@@ -606,9 +606,11 @@ export function computeElasticSlotAnchor(
     }
   }
 
-  // Atacantes respeitam a linha de impedimento adversária (~1.1m antes do penúltimo defensor!)
+  // Atacantes respeitam a linha real de impedimento: max(penúltimo defensor, linha da bola)!
+  // Quando a bola chega na linha de fundo/ao lado da trave, NÃO há impedimento atrás da bola!
   if (slot.line === 'FWD') {
-    const onsideCap = Math.max(0.04, opponentOffsideProgress - 0.022);
+    const effectiveOffside = Math.max(opponentOffsideProgress, ballProgress);
+    const onsideCap = Math.max(0.04, effectiveOffside - 0.018);
     relProg = Math.min(relProg, onsideCap);
   }
 

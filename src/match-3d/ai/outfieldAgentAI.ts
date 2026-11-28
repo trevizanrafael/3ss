@@ -187,9 +187,11 @@ export function createOutfieldAgentsForTeam(
     const actor = createPitchFootballerActor(profile, renderClub);
     const id = `${teamSide}_${slot.slotIndex + 2}`;
 
-    // Velocidades calibradas abaixo do sprint do usuário p/ permitir drible, arrancada e espaço de passe!
-    const maxSprintSpeed = 7.15 + (attrs.sprintSpeed / 99) * 1.95;
-    const baseJogSpeed = 5.15 + (attrs.agility / 99) * 1.15;
+    // Mesma régua física de velocidade do jogador: no mesmo nível de OVR, zagueiros sem bola acompanham!
+    const spCurve = Math.pow(Math.max(0, Math.min(1, (attrs.sprintSpeed - 38) / 61)), 1.32);
+    const agCurve = Math.pow(Math.max(0, Math.min(1, (attrs.agility - 38) / 61)), 1.32);
+    const maxSprintSpeed = 7.65 + spCurve * 2.75;
+    const baseJogSpeed = 5.35 + agCurve * 1.35;
 
     agents.push({
       id,
@@ -358,12 +360,17 @@ function executeAgentShot(
   const openRight = PITCH.GOAL_HALF_W - oppGkPos.x;
   const side = openRight >= openLeft ? 1 : -1;
 
-  const finSkill = agent.profile.attributes.finishing / 99;
-  const distScatter = distToGoal > 17.5 ? (distToGoal - 17.5) * 0.13 : 0;
-  const scatter = (1 - finSkill) * 2.15 + distScatter;
-  const targetX = side * (2.25 + finSkill * 0.92) + (Math.random() - 0.5) * scatter;
-  const targetY = 0.55 + Math.random() * 1.85;
-  const horizSpd = 24.0 + (agent.profile.attributes.shotPower / 99) * 10.0;
+  const finCurve = Math.pow(Math.max(0, Math.min(1, (agent.profile.attributes.finishing - 38) / 61)), 1.32);
+  const longCurve = Math.pow(Math.max(0, Math.min(1, (agent.profile.attributes.longShots - 38) / 61)), 1.32);
+  const pwrCurve = Math.pow(Math.max(0, Math.min(1, (agent.profile.attributes.shotPower - 38) / 61)), 1.32);
+
+  const effectiveSkill = distToGoal > 16.5 ? finCurve * 0.3 + longCurve * 0.7 : finCurve;
+  const distScatter =
+    distToGoal > 16.0 ? (distToGoal - 16.0) * (0.24 - longCurve * 0.1) : 0;
+  const scatter = (1 - effectiveSkill) * 2.35 + distScatter;
+  const targetX = side * (1.72 + effectiveSkill * 1.05) + (Math.random() - 0.5) * scatter;
+  const targetY = 0.5 + Math.random() * (1.75 + (1 - effectiveSkill) * 0.65);
+  const horizSpd = 23.2 + pwrCurve * 11.2;
 
   const solved = solveAIShotVelocity(ball.pos, goalZ, targetX, targetY, horizSpd);
   ball.ownerId = null;
@@ -430,7 +437,16 @@ export function selectBestTeammateForUserKick(
       opponents,
     );
 
-    const score = dot * 0.62 + distScore * 0.25 + laneSafety * 0.18;
+    const score =
+      dot * 0.58 +
+      distScore * 0.22 +
+      laneSafety * 0.24 +
+      (userPos.z < -PITCH.HALF_L + 18.5 &&
+      Math.abs(userPos.x) > 3.8 &&
+      Math.abs(mate.pos.x) < 9.2 &&
+      mate.pos.z < -PITCH.HALF_L + 17.5
+        ? 0.34
+        : 0);
     if (score > bestScore) {
       bestScore = score;
       best = mate;
@@ -466,6 +482,7 @@ export function stepOutfieldAgentsTeam(
   userTriggeredFakeShotDirX: number | null,
   dt: number,
   timeSec: number,
+  userPlayer?: CareerPlayer,
 ): OutfieldStepEvents {
   const events: OutfieldStepEvents = { passedToId: null, shotTakenBy: null };
   const goalZ = coord.attackDir * PITCH.HALF_L;
@@ -537,13 +554,20 @@ export function stepOutfieldAgentsTeam(
       !(ball.lastTouchBy === ag.id && ball.touchCooldown > 0.02);
 
     if (canClaimLoose) {
+      const wasFriendlyPass = ball.lastTouchTeam === ag.teamSide && ball.lastTouchBy !== ag.id;
+      const inTapInBox =
+        wasFriendlyPass &&
+        Math.abs(goalZ - ag.pos.z) < 16.0 &&
+        Math.abs(ag.pos.x) < 12.0;
+
       ball.ownerId = ag.id;
       ball.lastTouchBy = ag.id;
       ball.lastTouchTeam = ag.teamSide;
       ball.spin.set(0, 0, 0);
       ag.carryTime = 0;
-      ag.decisionTimer = 0.14;
-      ag.minHoldTime = 0.22 + Math.random() * 0.2;
+      // Se recebeu cruzamento rasteiro / cutback na cara do gol, bate DE PRIMEIRA sem segurar a bola!
+      ag.decisionTimer = inTapInBox ? 0.015 : 0.12;
+      ag.minHoldTime = inTapInBox ? 0.015 : 0.2 + Math.random() * 0.18;
     }
 
     // 2. COM A BOLA NO PÉ: Condução Agressiva ao Gol + Utility AI Inteligente!
@@ -571,7 +595,6 @@ export function stepOutfieldAgentsTeam(
         if (userQueuedCall !== null && ag.carryTime >= 0.05) {
           const uSpd = Math.hypot(userVel.x, userVel.z);
           const rawDistToUser = Math.hypot(userPos.x - ag.pos.x, userPos.z - ag.pos.z);
-          // Passe no A e Y SEMPRE RASTEIRO, RETO E FORTE NO SEU PÉ (só X levanta na área!)
           const estPassSpd = Math.min(30.5, Math.max(21.5, 16.5 + rawDistToUser * 0.5));
           const leadT = Math.min(0.75, (rawDistToUser / estPassSpd) * 0.75);
 
@@ -580,13 +603,87 @@ export function stepOutfieldAgentsTeam(
           let loftMode: 'GROUND' | 'CHIP_OVER' | 'HIGH_LOFT' = 'GROUND';
 
           if (userQueuedCall === 'THROUGH') {
-            const leadZ = uSpd > 1.8 ? Math.min(-5.5, userVel.z * 0.95) : -7.0;
-            tx = Math.max(-PITCH.HALF_W + 2.8, Math.min(PITCH.HALF_W - 2.8, userPos.x + userVel.x * 0.55));
-            tz = Math.max(-PITCH.HALF_L + 5.2, userPos.z + leadZ);
+            // Enfiada inteligente fugindo do zagueiro mais próximo de você!
+            let markerPullX = 0;
+            let closestToUser = 9.0;
+            for (const opp of opponentSnapshots) {
+              const d = Math.hypot(opp.pos.x - userPos.x, opp.pos.z - userPos.z);
+              if (d < closestToUser && d > 0.2) {
+                closestToUser = d;
+                markerPullX = ((userPos.x - opp.pos.x) / d) * 2.6;
+              }
+            }
+            const leadZ = uSpd > 1.8 ? Math.min(-5.8, userVel.z * 0.95) : -7.4;
+            tx = Math.max(
+              -PITCH.HALF_W + 2.8,
+              Math.min(PITCH.HALF_W - 2.8, userPos.x + userVel.x * 0.55 + markerPullX),
+            );
+            tz = Math.max(-PITCH.HALF_L + 5.0, userPos.z + leadZ);
           } else if (userQueuedCall === 'CROSS') {
             tx = userPos.x + userVel.x * 0.45;
             tz = Math.max(-PITCH.HALF_L + 6.0, userPos.z + userVel.z * 0.45);
             loftMode = 'HIGH_LOFT';
+          }
+
+          const directLaneSafe = evaluatePassLaneSafety01(
+            ag.pos.x,
+            ag.pos.z,
+            tx,
+            tz,
+            estPassSpd,
+            opponentSnapshots,
+          );
+
+          // Se houver um adversário trancando a linha rasteira direta:
+          // 1) Tenta achar janela lateral deslocada (±2.4m no espaço do usuário);
+          // 2) Se ainda bloqueado e o companheiro acabou de pegar na bola (< 0.36s), conduz de lado p/ abrir ângulo!
+          // 3) Se já carregou >= 0.36s (ou está pressionado) e distância > 9m, dá um toque cavado (CHIP_OVER) sobre o bote!
+          let shouldHoldToOpenAngle = false;
+          if (loftMode === 'GROUND' && directLaneSafe < 0.32) {
+            const altLeftSafe = evaluatePassLaneSafety01(
+              ag.pos.x,
+              ag.pos.z,
+              tx - 2.4,
+              tz,
+              estPassSpd,
+              opponentSnapshots,
+            );
+            const altRightSafe = evaluatePassLaneSafety01(
+              ag.pos.x,
+              ag.pos.z,
+              tx + 2.4,
+              tz,
+              estPassSpd,
+              opponentSnapshots,
+            );
+
+            if (altLeftSafe >= 0.38 || altRightSafe >= 0.38) {
+              tx += altLeftSafe >= altRightSafe ? -2.4 : 2.4;
+            } else if (ag.carryTime < 0.38) {
+              shouldHoldToOpenAngle = true;
+              const toUserAng = Math.atan2(tx - ag.pos.x, tz - ag.pos.z);
+              const sideStepSign = ag.pos.x > 0 ? -1 : 1;
+              const perpAng = toUserAng + sideStepSign * (Math.PI / 2);
+              ag.vel.x += (Math.sin(perpAng) * ag.maxSprintSpeed * 0.88 - ag.vel.x) * Math.min(1, 14 * dt);
+              ag.vel.z += (Math.cos(perpAng) * ag.maxSprintSpeed * 0.88 - ag.vel.z) * Math.min(1, 14 * dt);
+              ag.pos.addScaledVector(ag.vel, dt);
+              ag.facingYaw = Math.atan2(ag.vel.x, ag.vel.z);
+              ball.pos.set(
+                ag.pos.x + Math.sin(ag.facingYaw) * 0.54,
+                PITCH.BALL_RADIUS,
+                ag.pos.z + Math.cos(ag.facingYaw) * 0.54,
+              );
+              ball.vel.copy(ag.vel);
+            } else if (rawDistToUser > 8.5) {
+              loftMode = 'CHIP_OVER';
+            }
+          }
+
+          if (shouldHoldToOpenAngle) {
+            ag.actor.root.position.copy(ag.pos);
+            ag.actor.root.rotation.y = ag.facingYaw;
+            animatePitchActor(ag.actor, 'RUN', Math.hypot(ag.vel.x, ag.vel.z), 0, false, dt, timeSec);
+            continue;
           }
 
           executeAgentPass(ag, ball, tx, tz, loftMode, true);
@@ -691,42 +788,47 @@ export function stepOutfieldAgentsTeam(
         ag.decisionTimer = 0.11;
 
         const distToGoal = Math.hypot(ag.pos.x, goalZ - ag.pos.z);
+        const liveBallProg = (ball.pos.z * coord.attackDir) / PITCH.HALF_L;
         const oppOffsideProg = Math.max(
           0.05,
+          liveBallProg,
           ...opponentSnapshots.map((o) => (o.pos.z * coord.attackDir) / PITCH.HALF_L),
         );
 
-        // 1) Finalização Agressiva (Até 28.5m do gol: chutes de entrada da área e infiltrações!)
-        const maxShootRange = ag.teamSide === 'AWAY' && coord.consecutivePasses >= 4 ? 29.5 : 26.5;
-        if (distToGoal < maxShootRange && Math.abs(ag.pos.x) < 18.0) {
-          let immediateBlock = false;
-          for (const opp of opponentSnapshots) {
-            const ox = opp.pos.x - ag.pos.x;
-            const oz = opp.pos.z - ag.pos.z;
-            const d = Math.hypot(ox, oz);
-            if (d < 2.6 && (ox * goalDirX + oz * goalDirZ) / Math.max(0.1, d) > 0.82) {
-              immediateBlock = true;
-              break;
-            }
-          }
-
-          const shouldShootNow =
-            distToGoal < 17.5 ||
-            (!immediateBlock &&
-              (distToGoal < 23.0 || feelingDanger || coord.consecutivePasses >= 4));
-
-          if (shouldShootNow) {
-            executeAgentShot(ag, ball, oppGkPos);
-            coord.consecutivePasses = 0;
-            events.shotTakenBy = ag.id;
-            ag.actor.root.position.copy(ag.pos);
-            ag.actor.root.rotation.y = ag.facingYaw;
-            animatePitchActor(ag.actor, 'KICK', 0, 0, false, dt, timeSec);
-            continue;
+        let immediateBlock = false;
+        for (const opp of opponentSnapshots) {
+          const ox = opp.pos.x - ag.pos.x;
+          const oz = opp.pos.z - ag.pos.z;
+          const d = Math.hypot(ox, oz);
+          if (d < 2.6 && (ox * goalDirX + oz * goalDirZ) / Math.max(0.1, d) > 0.8) {
+            immediateBlock = true;
+            break;
           }
         }
 
-        // 2) Passe Inteligente: no terço final (ou com >= 4 passes), PROÍBE ficar recuando pros zagueiros e arrisca passes verticais!
+        // 1) Finalização Imediata: SÓ é 1ª opção dentro da área limpa (< 15.8m)!
+        // Fora da área (16..25m), prioriza INFILTRAR (enfiada, tabela, cutback ou conduzir p/ área),
+        // arriscando chute de longe apenas raramente com quem tem alto longShots!
+        const cleanInsideBoxFinish = distToGoal < 15.8 && Math.abs(ag.pos.x) < 13.5 && !immediateBlock;
+        const rareSpecialistLongShot =
+          !immediateBlock &&
+          distToGoal >= 15.8 &&
+          distToGoal < 24.5 &&
+          Math.abs(ag.pos.x) < 13.5 &&
+          ag.profile.attributes.longShots >= 76 &&
+          Math.random() < 0.08 + ((ag.profile.attributes.longShots - 74) / 25) * 0.1;
+
+        if (cleanInsideBoxFinish || rareSpecialistLongShot) {
+          executeAgentShot(ag, ball, oppGkPos);
+          coord.consecutivePasses = 0;
+          events.shotTakenBy = ag.id;
+          ag.actor.root.position.copy(ag.pos);
+          ag.actor.root.rotation.y = ag.facingYaw;
+          animatePitchActor(ag.actor, 'KICK', 0, 0, false, dt, timeSec);
+          continue;
+        }
+
+        // 2) Infiltração Inteligente: Cutback da linha de fundo, Enfiada Diagonal no facão, Tabela 1-2 e Cruzamento!
         let bestTarget: {
           id: string;
           isUser: boolean;
@@ -737,11 +839,12 @@ export function stepOutfieldAgentsTeam(
         } | null = null;
 
         const onAttackingWing = Math.abs(ag.pos.x) > 13.5 && distZToGoal < 26.0;
+        const inCutbackCorridor = Math.abs(ag.pos.x) > 6.2 && distZToGoal < 17.5;
 
         for (const mate of allTeammateSnapshots) {
           if (mate.id === ag.id) continue;
           const dMate = Math.hypot(mate.pos.x - ag.pos.x, mate.pos.z - ag.pos.z);
-          if (dMate < 3.8 || dMate > 48) continue;
+          if (dMate < 3.4 || dMate > 48) continue;
 
           const mateProg = (mate.pos.z * coord.attackDir) / PITCH.HALF_L;
           const myProg = (ag.pos.z * coord.attackDir) / PITCH.HALF_L;
@@ -751,20 +854,31 @@ export function stepOutfieldAgentsTeam(
 
           const progGain = (mate.pos.z - ag.pos.z) * coord.attackDir;
 
-          // BLOQUEIA passe pra trás quando já está no ataque ou quando o time já trocou >= 4 passes!
-          if ((inFinalThird || mustGoVertical) && progGain < -1.5 && nearestOppDist > 1.9) {
+          // Permite passe pra trás quando for CUTBACK dentro da área; bloqueia recuo inútil pro meio-campo!
+          const isMateInCentralBox =
+            Math.abs(goalZ - mate.pos.z) < 17.5 && Math.abs(mate.pos.x) < 10.5;
+          if (
+            !isMateInCentralBox &&
+            (inFinalThird || mustGoVertical) &&
+            progGain < -1.5 &&
+            nearestOppDist > 1.9
+          ) {
             continue;
           }
 
           let mateNearestOpp = 99;
+          let mateMarkerOffsetX = 0;
           for (const opp of opponentSnapshots) {
-            mateNearestOpp = Math.min(
-              mateNearestOpp,
-              Math.hypot(opp.pos.x - mate.pos.x, opp.pos.z - mate.pos.z),
-            );
+            const dOpp = Math.hypot(opp.pos.x - mate.pos.x, opp.pos.z - mate.pos.z);
+            if (dOpp < mateNearestOpp) {
+              mateNearestOpp = dOpp;
+              if (dOpp > 0.2 && dOpp < 7.5) {
+                mateMarkerOffsetX = ((mate.pos.x - opp.pos.x) / dOpp) * 2.1;
+              }
+            }
           }
 
-          // Passe firme rasteiro no pé
+          // Passe firme rasteiro no pé (ou tabela 1-2 na entrada da área)
           const estSpd = Math.min(30.0, Math.max(20.5, 16.0 + dMate * 0.5));
           const leadTime = (dMate / estSpd) * 0.72;
           const footTx = mate.pos.x + mate.vel.x * leadTime;
@@ -778,25 +892,59 @@ export function stepOutfieldAgentsTeam(
             opponentSnapshots,
           );
 
-          // No terço final o rival aceita arriscar passes verticais mais apertados (o que gera ataques reais E chances de você interceptar!)
+          // 2A. CUTBACK LETAL (Fundo/Lateral da área -> Rola rasteiro pra trás na marca do pênalti!)
+          if (inCutbackCorridor && isMateInCentralBox && mateNearestOpp > 1.6) {
+            if (laneSafe >= 0.26) {
+              const uCutback = 0.96 + laneSafe * 0.24 + (mate.isUser ? 0.16 : 0);
+              if (!bestTarget || uCutback > bestTarget.utility) {
+                bestTarget = {
+                  id: mate.id,
+                  isUser: mate.isUser,
+                  tx: footTx,
+                  tz: footTz,
+                  loftMode: 'GROUND',
+                  utility: uCutback,
+                };
+              }
+            } else if (dMate > 6.5 && mateNearestOpp > 2.3) {
+              const uChipCutback = 0.88 + (mate.isUser ? 0.15 : 0);
+              if (!bestTarget || uChipCutback > bestTarget.utility) {
+                bestTarget = {
+                  id: mate.id,
+                  isUser: mate.isUser,
+                  tx: footTx,
+                  tz: footTz,
+                  loftMode: 'CHIP_OVER',
+                  utility: uChipCutback,
+                };
+              }
+            }
+          }
+
           const minRequiredLaneSafe =
-            mustGoVertical && progGain > 2.5 ? 0.2 : 0.36;
-          const minMateSpace = mustGoVertical && progGain > 2.5 ? 1.3 : 2.2;
+            mustGoVertical && (progGain > 2.0 || isMateInCentralBox) ? 0.2 : 0.35;
+          const minMateSpace = mustGoVertical && (progGain > 2.0 || isMateInCentralBox) ? 1.35 : 2.1;
 
           if (laneSafe >= minRequiredLaneSafe && mateNearestOpp > minMateSpace) {
             const progScore =
               progGain >= 0
-                ? Math.min(0.62, (progGain / 20) * (mustGoVertical ? 1.45 : 1.0))
+                ? Math.min(0.66, (progGain / 18) * (mustGoVertical ? 1.5 : 1.05))
                 : Math.max(-0.48, progGain / 14);
             const voronoiScore = Math.min(0.32, mateNearestOpp / 22);
-            const userStarBonus = mate.isUser && mateNearestOpp > 2.8 ? 0.24 : 0;
+            const boxEntryBonus = isMateInCentralBox ? 0.28 : 0;
+            const userStarBonus = mate.isUser && mateNearestOpp > 2.6 ? 0.24 : 0;
             const safetyOutletBonus =
               !inFinalThird && !mustGoVertical && feelingDanger && mateNearestOpp > 4.5
                 ? 0.18
                 : 0;
 
             const uPass =
-              laneSafe * 0.38 + progScore + voronoiScore + userStarBonus + safetyOutletBonus;
+              laneSafe * 0.38 +
+              progScore +
+              voronoiScore +
+              boxEntryBonus +
+              userStarBonus +
+              safetyOutletBonus;
 
             if (!bestTarget || uPass > bestTarget.utility) {
               bestTarget = {
@@ -810,22 +958,22 @@ export function stepOutfieldAgentsTeam(
             }
           }
 
-          // Bola Enfiada Rasteira Agressiva rumo à área!
+          // 2B. Bola Enfiada Rasteira Diagonal no Facão (infiltrando dentro da área!)
           const isRunner =
             mate.id === coord.depthRunnerId ||
             mate.slot.line === 'FWD' ||
-            (mustGoVertical && mate.slot.line === 'MID') ||
-            (mate.isUser && mate.vel.z * coord.attackDir > 1.5);
+            ((inFinalThird || mustGoVertical) && mate.slot.line === 'MID') ||
+            (mate.isUser && mate.vel.z * coord.attackDir > 1.4);
 
-          if (isRunner && progGain > 1.0 && mateProg <= oppOffsideProg + 0.008 && dMate < 42) {
-            const leadMeters = 7.2;
+          if (isRunner && progGain > 0.5 && mateProg <= oppOffsideProg + 0.008 && dMate < 42) {
+            const leadMeters = distZToGoal < 26 ? 5.8 : 7.4;
             const thrTx = Math.max(
               -PITCH.HALF_W + 3.2,
-              Math.min(PITCH.HALF_W - 3.2, mate.pos.x + mate.vel.x * 0.45),
+              Math.min(PITCH.HALF_W - 3.2, mate.pos.x + mate.vel.x * 0.45 + mateMarkerOffsetX),
             );
             const thrTz = Math.max(
-              -PITCH.HALF_L + 5.5,
-              Math.min(PITCH.HALF_L - 5.5, mate.pos.z + coord.attackDir * leadMeters),
+              -PITCH.HALF_L + 4.8,
+              Math.min(PITCH.HALF_L - 4.8, mate.pos.z + coord.attackDir * leadMeters),
             );
 
             const thrSafe = evaluatePassLaneSafety01(
@@ -833,7 +981,7 @@ export function stepOutfieldAgentsTeam(
               ag.pos.z,
               thrTx,
               thrTz,
-              25,
+              25.5,
               opponentSnapshots,
             );
             let spaceAhead = 99;
@@ -844,12 +992,14 @@ export function stepOutfieldAgentsTeam(
               );
             }
 
-            const minThrSafe = mustGoVertical ? 0.24 : 0.42;
-            if (thrSafe >= minThrSafe && spaceAhead > 2.8) {
+            const minThrSafe = inFinalThird || mustGoVertical ? 0.22 : 0.4;
+            if (thrSafe >= minThrSafe && spaceAhead > 2.4) {
+              const intoBoxBonus = Math.abs(goalZ - thrTz) < 17.5 ? 0.22 : 0;
               const uThr =
                 thrSafe * 0.42 +
-                (mustGoVertical ? 0.56 : 0.38) +
-                Math.min(0.26, spaceAhead / 22) +
+                (inFinalThird || mustGoVertical ? 0.56 : 0.38) +
+                intoBoxBonus +
+                Math.min(0.26, spaceAhead / 20) +
                 (mate.isUser ? 0.22 : 0);
 
               if (!bestTarget || uThr > bestTarget.utility) {
@@ -865,12 +1015,12 @@ export function stepOutfieldAgentsTeam(
             }
           }
 
-          // Cruzamento perigoso para dentro da área!
-          const mateNearBox = Math.abs(goalZ - mate.pos.z) < 21.0 && Math.abs(mate.pos.x) < 14.0;
+          // 2C. Cruzamento na área só quando está bem aberto na ala (> 13.5m) e sem cutback rasteiro limpo!
+          const mateNearBox = Math.abs(goalZ - mate.pos.z) < 20.0 && Math.abs(mate.pos.x) < 13.0;
           if (onAttackingWing && mateNearBox) {
             const crossTx = mate.pos.x + mate.vel.x * 0.35;
-            const crossTz = goalZ - coord.attackDir * (8.5 + Math.random() * 3.5);
-            const uCross = 0.84 + (mate.isUser ? 0.18 : 0) + Math.min(0.15, mateNearestOpp / 20);
+            const crossTz = goalZ - coord.attackDir * (8.2 + Math.random() * 3.2);
+            const uCross = 0.78 + (mate.isUser ? 0.16 : 0) + Math.min(0.15, mateNearestOpp / 20);
             if (!bestTarget || uCross > bestTarget.utility) {
               bestTarget = {
                 id: mate.id,
@@ -884,12 +1034,13 @@ export function stepOutfieldAgentsTeam(
           }
         }
 
-        // 3) No terço final, se não há passe vertical forte (> 0.62), SEGUE DRIBLANDO PRA DENTRO DA ÁREA P/ CHUTAR!
+        // 3) Se há infiltração/cutback melhor que conduzir, TOCA A BOLA!
+        // Se não há passe melhor e há corredor aberto, INFILTRA DRIBLANDO PRA DENTRO DA ÁREA!
         const ownGoalDist = Math.abs(-goalZ - ag.pos.z);
         const dribbleUtility = hasTrueOpenBreakaway
-          ? 0.78 + Math.min(0.15, (dangerInFrontDist - 5.0) / 25)
-          : mustGoVertical && !underHeavyPressure
-            ? 0.6
+          ? 0.78 + Math.min(0.14, (dangerInFrontDist - 4.5) / 25)
+          : (inFinalThird || mustGoVertical) && !underHeavyPressure
+            ? 0.64
             : feelingDanger
               ? 0.22
               : 0.46 - ag.carryTime * 0.12;
@@ -907,6 +1058,22 @@ export function stepOutfieldAgentsTeam(
           coord.lockedPassReceiverId = bestTarget.id;
           coord.lockedPassTimer = 2.1;
           events.passedToId = bestTarget.id;
+          ag.actor.root.position.copy(ag.pos);
+          ag.actor.root.rotation.y = ag.facingYaw;
+          animatePitchActor(ag.actor, 'KICK', 0, 0, false, dt, timeSec);
+          continue;
+        }
+
+        // 4) Fallback na meia-lua (< 21.5m): se já tentou infiltrar, está sendo fechado na entrada da área e tem visão do gol, finaliza!
+        if (
+          distToGoal < 21.5 &&
+          Math.abs(ag.pos.x) < 15.0 &&
+          !immediateBlock &&
+          (feelingDanger || coord.consecutivePasses >= 6)
+        ) {
+          executeAgentShot(ag, ball, oppGkPos);
+          coord.consecutivePasses = 0;
+          events.shotTakenBy = ag.id;
           ag.actor.root.position.copy(ag.pos);
           ag.actor.root.rotation.y = ag.facingYaw;
           animatePitchActor(ag.actor, 'KICK', 0, 0, false, dt, timeSec);
@@ -937,7 +1104,7 @@ export function stepOutfieldAgentsTeam(
       const dist = Math.hypot(dx, dz);
 
       let desiredSpd = 0;
-      if (duty === 'FETCH_LOOSE' || duty === 'DEPTH_RUNNER') {
+      if (duty === 'FETCH_LOOSE' || duty === 'DEPTH_RUNNER' || duty === 'BOX_CRASH') {
         desiredSpd = dist > 0.2 ? ag.maxSprintSpeed : 0;
       } else if (duty === 'FIRST_DEFENDER') {
         // Corre de longe p/ fechar a zona, mas reduz p/ velocidade de contenção (Jockey) perto p/ NÃO grudar nas costas!
@@ -1011,8 +1178,11 @@ export function stepOutfieldAgentsTeam(
       }
 
       const isAgainstUser = ball.ownerId === 'USER';
-      const tackleRadius = isAgainstUser ? 0.95 : 1.14;
-      const readyToLunge = !isAgainstUser || ag.engageTimer >= 0.62 || distToBall < 0.72;
+      const ownGoalZ = -coord.attackDir * PITCH.HALF_L;
+      const inOwnPenaltyZone = Math.abs(ownGoalZ - ball.pos.z) < 20.0;
+      const tackleRadius = isAgainstUser ? (inOwnPenaltyZone ? 1.12 : 1.04) : 1.14;
+      const minEngage = inOwnPenaltyZone ? 0.22 : 0.36;
+      const readyToLunge = !isAgainstUser || ag.engageTimer >= minEngage || distToBall < 0.78;
 
       if (
         oppHasBall &&
@@ -1021,19 +1191,25 @@ export function stepOutfieldAgentsTeam(
         ball.touchCooldown <= 0 &&
         distToBall < tackleRadius
       ) {
-        const ownGoalZ = -coord.attackDir * PITCH.HALF_L;
         const defGoalSide =
-          Math.abs(ownGoalZ - ag.pos.z) <= Math.abs(ownGoalZ - ball.pos.z) + 0.65;
+          Math.abs(ownGoalZ - ag.pos.z) <= Math.abs(ownGoalZ - ball.pos.z) + 0.75;
 
-        ag.tackleCooldown = 1.15;
+        ag.tackleCooldown = 0.95;
         ag.kickAnimTimer = 0.24;
-        const tackleSkill = ag.profile.attributes.tackling / 99;
+        const defDuelPower =
+          ag.profile.attributes.tackling * 0.68 + ag.profile.attributes.strength * 0.32;
+        const userProtectPower = userPlayer
+          ? userPlayer.attributes.dribbling * 0.52 +
+            userPlayer.attributes.strength * 0.26 +
+            userPlayer.attributes.balance * 0.22
+          : 68;
+        const duelDelta = (defDuelPower - userProtectPower) / 40;
 
         const winChance = isAgainstUser
           ? defGoalSide
-            ? 0.44 + tackleSkill * 0.22
-            : 0.14
-          : 0.54 + tackleSkill * 0.26;
+            ? Math.max(0.22, Math.min(0.82, 0.54 + duelDelta * 0.32))
+            : Math.max(0.08, Math.min(0.45, 0.2 + duelDelta * 0.22))
+          : 0.54 + (ag.profile.attributes.tackling / 99) * 0.26;
 
         if (Math.random() < winChance) {
           ball.ownerId = ag.id;

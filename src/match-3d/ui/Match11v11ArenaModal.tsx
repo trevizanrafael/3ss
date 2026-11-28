@@ -9,6 +9,7 @@ import {
   buildNonClashingAwayClub,
   resolvePrimaryRivalForClub,
 } from '../../domains/rivalry/resolvePrimaryRival';
+import { resolveRivalryMatchContext } from '../../domains/rivalry/rivalryEngine';
 import { buildTeamMatchLineup } from '../../features/career-hub/match-day/buildMatchLineup';
 import { createGoalkeeperAI, stepGoalkeeperAI } from '../actors/goalkeeperAI';
 import {
@@ -34,7 +35,10 @@ import {
   TacticalParticipantSnapshot,
 } from '../ai/teamCoordinatorAI';
 import {
+  createLiveCrowdAmbience,
   playBallKickSfx,
+  playCrowdNearMissSfx,
+  playCrowdSaveApplauseSfx,
   playGoalRoarSfx,
   playPostClangSfx,
   playWhistleSfx,
@@ -43,8 +47,10 @@ import { PitchInputCollector } from '../input/usePitchInput';
 import { BALL_AERO, createInitialBallState, stepBallPhysics } from '../physics/ballPhysics';
 import { PITCH } from '../physics/pitchConstants';
 import {
+  attrCurve01,
   createInitialPlayerPitchState,
   stepPlayerAndBallControl,
+  UserDefenderContestInfo,
 } from '../physics/playerLocomotion';
 import {
   applyReplayFrameAndCamera,
@@ -94,6 +100,14 @@ type ActiveSetPiece = {
   timer: number;
 };
 
+type ActiveKickoffState = {
+  team: 'HOME' | 'AWAY';
+  takerId: string;
+  graceTimer: number;
+  whistleBlown: boolean;
+  aiWaitTimer: number;
+};
+
 type ActiveReplayPlayback = {
   frames: ReplayFrameSnapshot[];
   shotOrigin: THREE.Vector3;
@@ -102,7 +116,8 @@ type ActiveReplayPlayback = {
   passNumber: 1 | 2;
   cursor: number;
   scorerText: string;
-  fromPauseMenu: boolean;
+  replayKind: 'GOAL' | 'HIGHLIGHT' | 'INSTANT';
+  postReplayAction: 'KICKOFF' | 'RESUME_LIVE';
   nextKickoffTeam: 'HOME' | 'AWAY';
 };
 
@@ -223,9 +238,12 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
     pauseTab: 'MAIN',
     pauseMenuIndex: 0,
     isReplayActive: false,
+    replayKind: 'GOAL',
     replayPass: 1,
     replayAngle: 'BEHIND_WIDE',
     replayScorerText: '',
+    wipeProgress01: 0,
+    introActive: true,
     stamina: initialCap,
     maxStamina: initialCap,
     powerPct: 0,
@@ -265,6 +283,7 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
     cycleCamera: () => void;
     cycleRadarMode: () => void;
     skipReplay: () => void;
+    skipIntro: () => void;
     restartMatch: () => void;
     confirmCareerFinish: () => void;
     simulateRestOfMatch: () => void;
@@ -277,6 +296,7 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
     cycleCamera: () => {},
     cycleRadarMode: () => {},
     skipReplay: () => {},
+    skipIntro: () => {},
     restartMatch: () => {},
     confirmCareerFinish: () => {},
     simulateRestOfMatch: () => {},
@@ -296,8 +316,6 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
 
     const homeLineup = buildTeamMatchLineup(loadedSquads.home, activePlayer, 'TITULAR', true);
     const awayLineup = buildTeamMatchLineup(loadedSquads.away, null, null, false);
-
-    playWhistleSfx(false);
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#071226');
@@ -325,8 +343,16 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
 
     const stadiumHostClub = isUserVenueHome === false ? rivalClub : homeClub;
     const stadiumGuestClub = isUserVenueHome === false ? homeClub : rivalClub;
-    const stadium = buildStadium3D(stadiumHostClub, compTheme, stadiumGuestClub, derby.derbyName);
+    const isDerbyRivalry = Boolean(
+      resolveRivalryMatchContext(homeClub.id, rivalClub.id, isUserVenueHome, false),
+    );
+    const stadium = buildStadium3D(stadiumHostClub, compTheme, stadiumGuestClub, derby.derbyName, {
+      competitionId: compTheme.id,
+      stageLabel: derby.derbyName,
+      isRivalry: isDerbyRivalry,
+    });
     scene.add(stadium.root);
+    const crowdAmbience = createLiveCrowdAmbience(stadium.atmosphereIntensity01);
 
     const userSlotIdx = findBestSlotIndexForPosition(homeFormation, activePlayer.position);
     const userSlotSpec = homeFormation.outfieldSlots[userSlotIdx];
@@ -498,6 +524,21 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
     let pendingKickoffTeam: 'HOME' | 'AWAY' = 'AWAY';
     let activeReplay: ActiveReplayPlayback | null = null;
     let activeSetPiece: ActiveSetPiece | null = null;
+    let activeKickoff: ActiveKickoffState | null = null;
+    let postSceneGraceTimer = 0.55;
+    let introTimer = 4.6;
+    let introElapsed = 0;
+    let wipeTimer = 0;
+    const wipeDuration = 0.44;
+    let highlightReplayCooldown = 0;
+    let recentPostHitTimer = 0;
+    let recentDivingSaveTimer = 0;
+    let recentSaveClubShort = '';
+    let lastLiveBallSpeed = 0;
+
+    const triggerBroadcastWipe = () => {
+      wipeTimer = wipeDuration;
+    };
 
     let tickerTimer = 0;
     let tickerObj: { text: string; color: string } | null = null;
@@ -547,36 +588,48 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
       );
       pState.pos.copy(userStart);
       pState.vel.set(0, 0, 0);
-      pState.facingYaw = Math.PI;
+      pState.facingYaw = homePrimaryUserKickoff ? 0 : Math.PI;
       pState.chargeIntent = null;
       pState.powerCharge01 = 0;
       pState.windupTimer = 0;
       pState.fakeShotAnimTimer = 0;
+      pState.hudPower01 = 0;
+      pState.hudPowerHoldTimer = 0;
+      pState.suppressButtonsUntilRelease = true;
+      postSceneGraceTimer = 0.58;
 
       let assignedHomeKicker = homePrimaryUserKickoff;
+      let homeAiKickerId: string | null = null;
       for (const ag of homeAgents) {
         const isKicker =
           kickingTeam === 'HOME' &&
           !assignedHomeKicker &&
           (ag.slot.roleLabel === 'ATA' || ag.slot.line === 'FWD');
-        if (isKicker) assignedHomeKicker = true;
+        if (isKicker) {
+          assignedHomeKicker = true;
+          homeAiKickerId = ag.id;
+        }
         ag.pos.copy(computeKickoffSlotPosition(ag.slot, -1, kickingTeam === 'HOME', isKicker));
         ag.vel.set(0, 0, 0);
-        ag.facingYaw = Math.PI;
+        ag.facingYaw = isKicker ? 0 : Math.PI;
         ag.carryTime = 0;
         ag.engageTimer = 0;
       }
 
       let assignedAwayKicker = false;
+      let awayAiKickerId: string | null = null;
       for (const ag of awayAgents) {
         const isKicker =
           kickingTeam === 'AWAY' &&
           !assignedAwayKicker &&
           (ag.slot.roleLabel === 'ATA' || ag.slot.line === 'FWD');
-        if (isKicker) assignedAwayKicker = true;
+        if (isKicker) {
+          assignedAwayKicker = true;
+          awayAiKickerId = ag.id;
+        }
         ag.pos.copy(computeKickoffSlotPosition(ag.slot, 1, kickingTeam === 'AWAY', isKicker));
         ag.vel.set(0, 0, 0);
-        ag.facingYaw = 0;
+        ag.facingYaw = isKicker ? Math.PI : 0;
         ag.carryTime = 0;
         ag.engageTimer = 0;
       }
@@ -592,24 +645,40 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
       ball.vel.set(0, 0, 0);
       ball.spin.set(0, 0, 0);
       ball.enteredGoalSide = null;
-      ball.touchCooldown = 0.15;
+      ball.touchCooldown = 0.25;
       ball.lastTouchTeam = kickingTeam;
+      ball.ownerId = 'SET_PIECE_HOLD';
 
+      let kickoffTakerId: string;
       if (kickingTeam === 'HOME') {
         if (homePrimaryUserKickoff) {
-          ball.ownerId = 'USER';
-          ball.lastTouchBy = 'USER';
+          kickoffTakerId = 'USER';
+          pState.pos.set(-0.62, 0, 0.36);
         } else {
           const kicker =
-            homeAgents.find((a) => Math.hypot(a.pos.x, a.pos.z) < 2.2) ?? homeAgents[0];
-          ball.ownerId = kicker ? kicker.id : 'USER';
-          ball.lastTouchBy = ball.ownerId;
+            homeAgents.find((a) => a.id === homeAiKickerId) ??
+            homeAgents.find((a) => Math.hypot(a.pos.x, a.pos.z) < 2.5) ??
+            homeAgents[0];
+          kickoffTakerId = kicker ? kicker.id : 'USER';
+          if (kicker) kicker.pos.set(-0.62, 0, 0.36);
         }
       } else {
-        const kicker = awayAgents.find((a) => Math.hypot(a.pos.x, a.pos.z) < 2.2) ?? awayAgents[0];
-        ball.ownerId = kicker.id;
-        ball.lastTouchBy = kicker.id;
+        const kicker =
+          awayAgents.find((a) => a.id === awayAiKickerId) ??
+          awayAgents.find((a) => Math.hypot(a.pos.x, a.pos.z) < 2.5) ??
+          awayAgents[0];
+        kickoffTakerId = kicker.id;
+        kicker.pos.set(0.62, 0, -0.36);
       }
+      ball.lastTouchBy = kickoffTakerId;
+
+      activeKickoff = {
+        team: kickingTeam,
+        takerId: kickoffTakerId,
+        graceTimer: 0.56,
+        whistleBlown: false,
+        aiWaitTimer: 0.62,
+      };
 
       homeCoord.smoothBallPos.set(0, 0, 0);
       awayCoord.smoothBallPos.set(0, 0, 0);
@@ -971,6 +1040,15 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
       activeSetPiece = null;
     };
 
+    const finishIntroToKickoff = () => {
+      if (introTimer <= 0) return;
+      introTimer = 0;
+      triggerBroadcastWipe();
+      setupKickoff('HOME');
+      pState.suppressButtonsUntilRelease = true;
+      postSceneGraceTimer = 0.62;
+    };
+
     setupKickoff('HOME');
 
     controlsRef.current = {
@@ -979,7 +1057,7 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
         pauseTab = 'MAIN';
       },
       togglePause: () => {
-        if (half !== 'FT') {
+        if (half !== 'FT' && introTimer <= 0) {
           paused = !paused;
           pauseTab = 'MAIN';
           pauseMenuIndex = 0;
@@ -990,8 +1068,9 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
         pauseMenuIndex = 0;
       },
       launchInstantReplay: () => {
-        const clip = replayRecorder.extractClip(false);
+        const clip = replayRecorder.extractClip('INSTANT');
         if (clip.frames.length > 10) {
+          triggerBroadcastWipe();
           replayAngle = 'BEHIND_WIDE';
           activeReplay = {
             frames: clip.frames,
@@ -1001,7 +1080,8 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
             passNumber: 1,
             cursor: 0,
             scorerText: 'REPLAY INSTANTÂNEO DA PARTIDA',
-            fromPauseMenu: true,
+            replayKind: 'INSTANT',
+            postReplayAction: 'RESUME_LIVE',
             nextKickoffTeam: 'HOME',
           };
         }
@@ -1020,15 +1100,22 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
       },
       skipReplay: () => {
         if (!activeReplay) return;
-        const wasFromPause = activeReplay.fromPauseMenu;
+        const postAction = activeReplay.postReplayAction;
         const nextTeam = activeReplay.nextKickoffTeam;
         activeReplay = null;
-        if (wasFromPause) {
+        triggerBroadcastWipe();
+        pState.suppressButtonsUntilRelease = true;
+        pState.chargeIntent = null;
+        pState.powerCharge01 = 0;
+        postSceneGraceTimer = 0.56;
+        if (postAction === 'RESUME_LIVE') {
           restoreLiveActorTransforms();
         } else {
           setupKickoff(nextTeam);
-          playWhistleSfx(false);
         }
+      },
+      skipIntro: () => {
+        finishIntroToKickoff();
       },
       restartMatch: () => {
         paused = false;
@@ -1057,7 +1144,6 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
         fullTimeCoastTimer = 0;
         stoppageMinutes = 1 + Math.floor(Math.random() * 2);
         pState.stamina = pState.maxStamina;
-        playWhistleSfx(false);
         setupKickoff('HOME');
       },
       confirmCareerFinish: () => {
@@ -1129,8 +1215,110 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
       const timeSec = nowMs * 0.001;
 
       const inp = inputCollector.sample(dt);
+      if (wipeTimer > 0) {
+        wipeTimer = Math.max(0, wipeTimer - dt);
+      }
+      const currentWipeProgress01 = wipeTimer > 0 ? 1 - wipeTimer / wipeDuration : 0;
 
-      // 1. MODO REPLAY DUPLO EM DOIS ÂNGULOS (Passagem 1 Ampla de Costas -> Passagem 2 Câmera Lenta Atrás do Gol!)
+      // Atualiza som vivo contínuo da arquibancada (sobe quando a bola chega perto da área!)
+      const distBallToNearestGoal = Math.min(
+        Math.abs(-PITCH.HALF_L - ball.pos.z),
+        Math.abs(PITCH.HALF_L - ball.pos.z),
+      );
+      const boxDanger01 = Math.max(0, Math.min(1, 1 - (distBallToNearestGoal - 8) / 24));
+      crowdAmbience.update(boxDanger01, paused || half === 'FT');
+
+      // 0. CERIMÔNIA DE ENTRADA EM CAMPO / APRESENTAÇÃO DO ESTÁDIO (100% Passável no [A]!)
+      if (introTimer > 0) {
+        introTimer -= dt;
+        introElapsed += dt;
+        userRing.visible = false;
+        carrierRing.visible = false;
+        passTargetRing.visible = false;
+
+        if (
+          introElapsed > 0.25 &&
+          (inp.passJustPressed || inp.shootJustPressed || inp.exitOrFinishJustPressed)
+        ) {
+          finishIntroToKickoff();
+        } else if (introTimer <= 0) {
+          introTimer = 0;
+          triggerBroadcastWipe();
+          setupKickoff('HOME');
+        } else {
+          // Jogadores perfilados caminhando para o centro na abertura oficial da transmissão!
+          const walkProg = Math.min(1, introElapsed / 2.2);
+          const lineX = 16.5 - walkProg * 5.2;
+          const isWalking = introElapsed < 2.2;
+          const walkSpd = isWalking ? 2.1 : 0;
+          const faceCamYaw = Math.PI / 2;
+
+          userActor.root.position.set(lineX + 0.35, 0, -2.2);
+          userActor.root.rotation.y = faceCamYaw;
+          animatePitchActor(
+            userActor,
+            isWalking ? 'RUN' : 'IDLE',
+            walkSpd,
+            0,
+            activePlayer.preferredFoot === 'ESQUERDA',
+            dt,
+            timeSec,
+          );
+
+          homeGk.actor.root.position.set(lineX, 0, -11.5);
+          homeGk.actor.root.rotation.y = faceCamYaw;
+          animatePitchActor(homeGk.actor, isWalking ? 'RUN' : 'IDLE', walkSpd, 0, false, dt, timeSec);
+
+          homeAgents.forEach((a, idx) => {
+            const zSlot = -9.8 + idx * 0.92 + (idx >= 2 ? 0.9 : 0);
+            a.actor.root.position.set(lineX, 0, zSlot);
+            a.actor.root.rotation.y = faceCamYaw;
+            animatePitchActor(a.actor, isWalking ? 'RUN' : 'IDLE', walkSpd, 0, false, dt, timeSec);
+          });
+
+          awayGk.actor.root.position.set(lineX, 0, 2.2);
+          awayGk.actor.root.rotation.y = faceCamYaw;
+          animatePitchActor(awayGk.actor, isWalking ? 'RUN' : 'IDLE', walkSpd, 0, false, dt, timeSec);
+
+          awayAgents.forEach((a, idx) => {
+            const zSlot = 3.4 + idx * 0.92;
+            a.actor.root.position.set(lineX, 0, zSlot);
+            a.actor.root.rotation.y = faceCamYaw;
+            animatePitchActor(a.actor, isWalking ? 'RUN' : 'IDLE', walkSpd, 0, false, dt, timeSec);
+          });
+
+          stadium.ballMesh.position.set(PITCH.HALF_W - 2.0, 0.95, 0);
+          stadium.updateDynamicElements(timeSec, 0, ball.netHitPoint, true, false);
+
+          if (introElapsed < 2.3) {
+            // Tomada 1: Voo panorâmico aéreo revelando a arquitetura do estádio e a torcida!
+            const t1 = introElapsed / 2.3;
+            camera.position.set(45 - t1 * 9, 31 - t1 * 10, -28 + t1 * 18);
+            camera.lookAt(0, 3.5 - t1 * 1.5, 0);
+          } else {
+            // Tomada 2: Travelling baixo de TV passando pelos atletas perfilados e pelo seu craque!
+            const t2 = Math.min(1, (introElapsed - 2.3) / 2.3);
+            const panZ = -8.5 + t2 * 14.0;
+            camera.position.set(lineX + 6.4, 1.85, panZ);
+            camera.lookAt(lineX, 1.35, panZ - 1.2);
+          }
+
+          renderer.render(scene, camera);
+          hudSyncAcc += dt;
+          if (hudSyncAcc >= 0.04) {
+            hudSyncAcc = 0;
+            setHud((prev) => ({
+              ...prev,
+              introActive: true,
+              wipeProgress01: currentWipeProgress01,
+            }));
+          }
+          rafId = requestAnimationFrame(tick);
+          return;
+        }
+      }
+
+      // 1. MODO REPLAY (Gol em 2 Ângulos OU Lance de Quase-Gol / Grande Defesa em 1 Ângulo!)
       if (activeReplay) {
         if (inp.throughJustPressed || inp.resetBallJustPressed) {
           controlsRef.current.cycleReplayAngle();
@@ -1142,7 +1330,12 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
           carrierRing.visible = false;
           passTargetRing.visible = false;
 
-          const playbackFps = activeReplay.passNumber === 2 ? 39.0 : 52.0;
+          const playbackFps =
+            activeReplay.replayKind === 'HIGHLIGHT'
+              ? 46.0
+              : activeReplay.passNumber === 2
+                ? 39.0
+                : 52.0;
           activeReplay.cursor += dt * playbackFps;
           const idx = Math.min(
             activeReplay.frames.length - 1,
@@ -1167,12 +1360,12 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
             timeSec,
             frame.netRipple,
             frame.netHitPoint,
-            !activeReplay.fromPauseMenu && prog01 > 0.72,
+            activeReplay.replayKind === 'GOAL' && prog01 > 0.72,
             false,
           );
 
           if (activeReplay.cursor >= activeReplay.frames.length + 12) {
-            if (!activeReplay.fromPauseMenu && activeReplay.passNumber === 1) {
+            if (activeReplay.replayKind === 'GOAL' && activeReplay.passNumber === 1) {
               // Inicia automaticamente a 2ª Passagem em novo ângulo (Atrás do Gol em Câmera Lenta)!
               activeReplay.passNumber = 2;
               activeReplay.cursor = activeReplay.secondPassStartCursor;
@@ -1185,14 +1378,17 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
 
         renderer.render(scene, camera);
         hudSyncAcc += dt;
-        if (hudSyncAcc >= 0.05) {
+        if (hudSyncAcc >= 0.04) {
           hudSyncAcc = 0;
           setHud((prev) => ({
             ...prev,
+            introActive: false,
             isReplayActive: Boolean(activeReplay),
+            replayKind: activeReplay?.replayKind ?? 'GOAL',
             replayPass: activeReplay?.passNumber ?? 1,
             replayAngle,
             replayScorerText: activeReplay?.scorerText ?? '',
+            wipeProgress01: currentWipeProgress01,
           }));
         }
         rafId = requestAnimationFrame(tick);
@@ -1366,11 +1562,10 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
           matchClockSeconds = 45 * 60;
           stoppageMinutes = 1 + Math.floor(Math.random() * 2);
           pState.stamina = Math.min(pState.maxStamina, pState.stamina + 20);
-          playWhistleSfx(false);
           setupKickoff('AWAY');
-          showTicker('2º TEMPO EM ANDAMENTO', '#C8A45D', 1.5);
+          showTicker('2º TEMPO • AGUARDANDO APITO', '#C8A45D', 1.5);
         }
-      } else if ((half === 1 || half === 2) && celebrationTimer <= 0) {
+      } else if ((half === 1 || half === 2) && celebrationTimer <= 0 && !activeKickoff) {
         matchClockSeconds += dt * 23.5;
         const regLimitSec = (half === 1 ? 45 : 90) * 60;
         const targetEndSec = regLimitSec + stoppageMinutes * 60;
@@ -1423,7 +1618,7 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
         camYaw += shortestYawDelta(camYaw, autoYaw) * Math.min(1, 6.8 * dt);
       }
 
-      const userMaxSpd = 8.75 + (activePlayer.attributes.sprintSpeed / 99) * 2.55;
+      const userMaxSpd = 7.75 + attrCurve01(activePlayer.attributes.sprintSpeed) * 2.85;
       const homeSnapshots: TacticalParticipantSnapshot[] = [
         {
           id: 'USER',
@@ -1565,6 +1760,8 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
           // Apertar A após 0.65s encerra a comemoração na hora e abre o Replay Duplo!
           if (celebrationElapsed > 0.65 && inp.passJustPressed) {
             celebrationTimer = 0;
+            pState.suppressButtonsUntilRelease = true;
+            postSceneGraceTimer = 0.45;
           }
         } else {
           // Gol do adversário: breve reação antes do replay
@@ -1572,12 +1769,15 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
           pState.pos.addScaledVector(pState.vel, dt);
           if (celebrationElapsed > 0.5 && inp.passJustPressed) {
             celebrationTimer = 0;
+            pState.suppressButtonsUntilRelease = true;
+            postSceneGraceTimer = 0.45;
           }
         }
 
         if (celebrationTimer <= 0) {
-          const clip = replayRecorder.extractClip(true);
+          const clip = replayRecorder.extractClip('GOAL');
           if (clip.frames.length > 24) {
+            triggerBroadcastWipe();
             replayAngle = 'BEHIND_WIDE';
             activeReplay = {
               frames: clip.frames,
@@ -1587,14 +1787,197 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
               passNumber: 1,
               cursor: 0,
               scorerText: pendingGoalScorerBanner,
-              fromPauseMenu: false,
+              replayKind: 'GOAL',
+              postReplayAction: 'KICKOFF',
               nextKickoffTeam: pendingKickoffTeam,
             };
           } else {
             setupKickoff(pendingKickoffTeam);
-            playWhistleSfx(false);
           }
         }
+      } else if (activeKickoff) {
+        if (
+          pState.suppressButtonsUntilRelease &&
+          !inp.shootHeld &&
+          !inp.passHeld &&
+          !inp.throughHeld &&
+          !inp.lobHeld
+        ) {
+          pState.suppressButtonsUntilRelease = false;
+        }
+        postSceneGraceTimer = Math.max(0, postSceneGraceTimer - dt);
+
+        ball.pos.set(0, PITCH.BALL_RADIUS, 0);
+        ball.vel.set(0, 0, 0);
+        ball.spin.set(0, 0, 0);
+        ball.ownerId = 'SET_PIECE_HOLD';
+
+        if (!activeKickoff.whistleBlown) {
+          activeKickoff.graceTimer -= dt;
+          if (activeKickoff.graceTimer <= 0) {
+            activeKickoff.whistleBlown = true;
+            playWhistleSfx(false);
+            if (activeKickoff.takerId === 'USER') {
+              showTicker('SAÍDA AUTORIZADA • APERTE [A] PARA TOCAR', '#2DBE60', 2.6);
+            } else {
+              showTicker(
+                `SAÍDA DE BOLA • ${activeKickoff.team === 'HOME' ? homeClub.shortName : rivalClub.shortName}`,
+                activeKickoff.team === 'HOME' ? '#2DBE60' : '#9498A3',
+                1.3,
+              );
+            }
+          }
+        }
+
+        const defaultHomeKickoffMate =
+          [...homeAgents]
+            .filter((a) => a.pos.z > 2.0)
+            .sort(
+              (a, b) =>
+                Math.hypot(a.pos.x, a.pos.z - 11.5) - Math.hypot(b.pos.x, b.pos.z - 11.5),
+            )[0] ?? homeAgents[0];
+
+        if (activeKickoff.takerId === 'USER') {
+          // Batedor no centro NÃO pode sair andando/conduzindo! Só ajusta postura e escolhe receptor p/ tocar no [A]!
+          pState.vel.set(0, 0, 0);
+          const kickoffTarget =
+            rawWishLen > 0.22 && selectedMate ? selectedMate : defaultHomeKickoffMate;
+
+          if (kickoffTarget) {
+            passTargetRing.visible = true;
+            passTargetRing.position.set(kickoffTarget.pos.x, 0.024, kickoffTarget.pos.z);
+            const dirToMateYaw = Math.atan2(kickoffTarget.pos.x, kickoffTarget.pos.z);
+            pState.facingYaw += shortestYawDelta(pState.facingYaw, dirToMateYaw) * Math.min(1, 12 * dt);
+            // Mantém os pés posicionados atrás da linha da bola na própria metade (z >= 0.28)
+            const standX = Math.max(-0.78, Math.min(0.78, -Math.sin(pState.facingYaw) * 0.64));
+            const standZ = Math.max(0.28, Math.min(0.82, -Math.cos(pState.facingYaw) * 0.64));
+            pState.pos.set(standX, 0, standZ);
+          }
+
+          const readyForKick =
+            activeKickoff.whistleBlown &&
+            postSceneGraceTimer <= 0 &&
+            !pState.suppressButtonsUntilRelease;
+
+          if (
+            readyForKick &&
+            kickoffTarget &&
+            (inp.passJustPressed || inp.throughJustPressed || inp.lobOrSlideJustPressed)
+          ) {
+            const dx = kickoffTarget.pos.x;
+            const dz = kickoffTarget.pos.z;
+            const d = Math.max(2.0, Math.hypot(dx, dz));
+            const passSpd = Math.min(25.0, Math.max(19.5, 15.5 + d * 0.45));
+            ball.ownerId = null;
+            ball.lastTouchBy = 'USER';
+            ball.lastTouchTeam = 'HOME';
+            ball.touchCooldown = 0.26;
+            ball.pos.set(0, PITCH.BALL_RADIUS, 0);
+            ball.vel.set((dx / d) * passSpd, 0, (dz / d) * passSpd);
+            pState.facingYaw = Math.atan2(dx, dz);
+            pState.kickAnimTimer = 0.28;
+            pState.suppressButtonsUntilRelease = true;
+            homeCoord.lockedPassReceiverId = kickoffTarget.id;
+            homeCoord.lockedPassTimer = 2.1;
+            homePasses += 1;
+            userPasses += 1;
+            playBallKickSfx(0.54);
+            activeKickoff = null;
+          }
+        } else {
+          passTargetRing.visible = false;
+          // Você não é o batedor: pode apenas se movimentar levemente na própria metade (z >= 1.8m e fora do círculo rival)
+          const wishLen = Math.min(1, rawWishLen);
+          const moveSpd = wishLen * 6.4;
+          const vx = wishLen > 0.06 ? (rawWishX / rawWishLen) * moveSpd : 0;
+          const vz = wishLen > 0.06 ? (rawWishZ / rawWishLen) * moveSpd : 0;
+          pState.vel.x += (vx - pState.vel.x) * Math.min(1, 10 * dt);
+          pState.vel.z += (vz - pState.vel.z) * Math.min(1, 10 * dt);
+          pState.pos.addScaledVector(pState.vel, dt);
+          pState.pos.x = Math.max(-PITCH.HALF_W + 1.5, Math.min(PITCH.HALF_W - 1.5, pState.pos.x));
+          pState.pos.z = Math.max(1.8, Math.min(PITCH.HALF_L - 2.0, pState.pos.z));
+          if (activeKickoff.team === 'AWAY') {
+            const rad = Math.hypot(pState.pos.x, pState.pos.z);
+            if (rad < 9.6) {
+              const ang = Math.atan2(pState.pos.x, Math.max(0.5, pState.pos.z));
+              pState.pos.x = Math.sin(ang) * 9.6;
+              pState.pos.z = Math.max(1.8, Math.cos(ang) * 9.6);
+            }
+          }
+          if (Math.hypot(pState.vel.x, pState.vel.z) > 0.25) {
+            pState.facingYaw = Math.atan2(pState.vel.x, pState.vel.z);
+          }
+
+          if (activeKickoff.whistleBlown) {
+            activeKickoff.aiWaitTimer -= dt;
+            const userAskedOnHomeKickoff =
+              activeKickoff.team === 'HOME' &&
+              !pState.suppressButtonsUntilRelease &&
+              postSceneGraceTimer <= 0 &&
+              inp.passJustPressed;
+
+            if (userAskedOnHomeKickoff || activeKickoff.aiWaitTimer <= 0) {
+              const pool = activeKickoff.team === 'HOME' ? homeAgents : awayAgents;
+              const kicker = pool.find((a) => a.id === activeKickoff?.takerId) ?? pool[0];
+              let tx = 0;
+              let tz = activeKickoff.team === 'HOME' ? 12 : -12;
+              let receiverId: string | null = null;
+
+              if (userAskedOnHomeKickoff) {
+                tx = pState.pos.x;
+                tz = pState.pos.z;
+                receiverId = 'USER';
+              } else {
+                const backMates = pool
+                  .filter(
+                    (a) =>
+                      a.id !== kicker.id &&
+                      (activeKickoff?.team === 'HOME' ? a.pos.z > 4.0 : a.pos.z < -4.0),
+                  )
+                  .sort(
+                    (a, b) =>
+                      Math.hypot(a.pos.x, Math.abs(a.pos.z) - 12) -
+                      Math.hypot(b.pos.x, Math.abs(b.pos.z) - 12),
+                  );
+                const chosen = backMates[0] ?? pool.find((a) => a.id !== kicker.id) ?? kicker;
+                tx = chosen.pos.x;
+                tz = chosen.pos.z;
+                receiverId = chosen.id;
+              }
+
+              const d = Math.max(2.0, Math.hypot(tx, tz));
+              const passSpd = Math.min(25.0, Math.max(19.5, 15.5 + d * 0.45));
+              ball.ownerId = null;
+              ball.lastTouchBy = kicker.id;
+              ball.lastTouchTeam = activeKickoff.team;
+              ball.touchCooldown = 0.26;
+              ball.pos.set(0, PITCH.BALL_RADIUS, 0);
+              ball.vel.set((tx / d) * passSpd, 0, (tz / d) * passSpd);
+              kicker.facingYaw = Math.atan2(tx, tz);
+              kicker.kickAnimTimer = 0.28;
+              const coord = activeKickoff.team === 'HOME' ? homeCoord : awayCoord;
+              coord.lockedPassReceiverId = receiverId;
+              coord.lockedPassTimer = 2.1;
+              if (activeKickoff.team === 'HOME') homePasses += 1;
+              else awayPasses += 1;
+              playBallKickSfx(0.52);
+              activeKickoff = null;
+            }
+          }
+        }
+
+        homeAgents.forEach((a) => {
+          a.actor.root.position.copy(a.pos);
+          a.actor.root.rotation.y = a.facingYaw;
+          animatePitchActor(a.actor, a.kickAnimTimer > 0 ? 'KICK' : 'IDLE', 0, 0, false, dt, timeSec);
+        });
+        awayAgents.forEach((a) => {
+          a.actor.root.position.copy(a.pos);
+          a.actor.root.rotation.y = a.facingYaw;
+          animatePitchActor(a.actor, a.kickAnimTimer > 0 ? 'KICK' : 'IDLE', 0, 0, false, dt, timeSec);
+        });
+        homeGk.actor.root.position.copy(homeGk.pos);
+        awayGk.actor.root.position.copy(awayGk.pos);
       } else if (activeSetPiece) {
         stepPlayerAndBallControl(
           pState,
@@ -1651,6 +2034,18 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
         const refMatePos = selectedMate ? selectedMate.pos : new THREE.Vector3(0, 0, -25);
         const refMateVel = selectedMate ? selectedMate.vel : new THREE.Vector3(0, 0, 0);
 
+        let nearestContest: UserDefenderContestInfo | null = null;
+        for (const aw of awayAgents) {
+          const d = Math.hypot(aw.pos.x - pState.pos.x, aw.pos.z - pState.pos.z);
+          if (!nearestContest || d < nearestContest.dist) {
+            nearestContest = {
+              dist: d,
+              strength: aw.profile.attributes.strength,
+              tackling: aw.profile.attributes.tackling,
+            };
+          }
+        }
+
         const userStep = stepPlayerAndBallControl(
           pState,
           activePlayer,
@@ -1661,6 +2056,7 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
           refMateVel,
           awayGk.pos,
           dt,
+          nearestContest,
         );
 
         if (userStep.kicked === 'POWER_SHOT' || userStep.kicked === 'FINESSE_SHOT' || userStep.kicked === 'CHIP_SHOT') {
@@ -1695,6 +2091,8 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
           userHoldingTeamPress,
           dt,
         );
+        const userChargingShotNow =
+          ball.ownerId === 'USER' && (pState.chargeIntent === 'SHOT' || pState.windupTimer > 0);
         stepTeamTacticalCoordinator(
           awayCoord,
           ball,
@@ -1702,6 +2100,7 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
           homeSnapshots,
           false,
           dt,
+          userChargingShotNow,
         );
 
         const homeStepEvents = stepOutfieldAgentsTeam(
@@ -1718,6 +2117,7 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
           userStep.triggeredFakeShotDirX,
           dt,
           timeSec,
+          activePlayer,
         );
         if (homeStepEvents.passedToId) homePasses += 1;
         if (homeStepEvents.shotTakenBy) homeShots += 1;
@@ -1743,6 +2143,7 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
           userStep.triggeredFakeShotDirX,
           dt,
           timeSec,
+          activePlayer,
         );
         if (awayStepEvents.passedToId) awayPasses += 1;
         if (awayStepEvents.shotTakenBy) awayShots += 1;
@@ -1766,6 +2167,15 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
         const gkSkillAway = Math.max(0.54, Math.min(0.86, (rivalClub.squadAvgOvr - 48) / 38));
         const gkSkillHome = Math.max(0.5, Math.min(0.8, (homeClub.squadAvgOvr - 50) / 40));
 
+        highlightReplayCooldown = Math.max(0, highlightReplayCooldown - dt);
+        recentPostHitTimer = Math.max(0, recentPostHitTimer - dt);
+        recentDivingSaveTimer = Math.max(0, recentDivingSaveTimer - dt);
+        if (ball.ownerId === null) {
+          lastLiveBallSpeed = Math.max(lastLiveBallSpeed * 0.96, ball.vel.length());
+        } else {
+          lastLiveBallSpeed = 0;
+        }
+
         const awaySave = stepGoalkeeperAI(
           awayGk,
           ball,
@@ -1776,7 +2186,14 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
           timeSec,
           'MATCH_VS_USER',
         );
-        if (awaySave.madeSave) awaySaves += 1;
+        if (awaySave.madeSave) {
+          awaySaves += 1;
+          if (awayGk.diveTimer > 0) {
+            playCrowdSaveApplauseSfx();
+            recentDivingSaveTimer = 1.45;
+            recentSaveClubShort = rivalClub.shortName;
+          }
+        }
 
         const homeSave = stepGoalkeeperAI(
           homeGk,
@@ -1788,13 +2205,22 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
           timeSec,
           'MATCH_VS_AI',
         );
-        if (homeSave.madeSave) homeSaves += 1;
+        if (homeSave.madeSave) {
+          homeSaves += 1;
+          if (homeGk.diveTimer > 0) {
+            playCrowdSaveApplauseSfx();
+            recentDivingSaveTimer = 1.45;
+            recentSaveClubShort = homeClub.shortName;
+          }
+        }
 
         const ballEvents = stepBallPhysics(ball, dt);
 
         if (ballEvents.hitPost) {
           playPostClangSfx();
-          showTicker('NA TRAVE!', '#FACC15', 1.1);
+          playCrowdNearMissSfx();
+          recentPostHitTimer = 1.8;
+          showTicker('EXPLODIU NA TRAVE!', '#FACC15', 1.25);
         }
 
         if (ballEvents.scoredNorthGoal) {
@@ -1817,7 +2243,7 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
           celebrationElapsed = 0;
           celebSpecialKind = 'NONE';
           celebSpecialTimer = 0;
-          postGoalRecordFramesLeft = 42; // Congela fita de replay 0.7s após a bola estufar a rede!
+          postGoalRecordFramesLeft = 42;
           showTicker(
             `⚽ GOL! ${scorerLabel} • CORRA P/ COMEMORAR ([X] JOELHADA • [Y] SALTO • [A] REPLAY)`,
             '#2DBE60',
@@ -1825,6 +2251,7 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
           );
           celebrationTimer = 4.1;
         } else if (ballEvents.scoredSouthGoal) {
+          playGoalRoarSfx();
           playWhistleSfx(true);
           awayGoals += 1;
           const scorerId = ball.lastTouchBy ?? '';
@@ -1836,7 +2263,48 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
           showTicker(`GOL DO ${rivalClub.shortName} • ${scorerLabel}`, '#EF4444', 1.8);
           celebrationTimer = 1.7;
         } else if (ballEvents.wentOutOfBounds) {
-          prepareSetPieceFromOut(ball.pos.clone());
+          const exitPos = ball.pos.clone();
+          const exitedEndLine = Math.abs(exitPos.z) > PITCH.HALF_L - 0.45;
+          const wasDivingSaveOut = exitedEndLine && recentDivingSaveTimer > 0;
+          const wasCloseNearMiss =
+            exitedEndLine &&
+            !wasDivingSaveOut &&
+            (recentPostHitTimer > 0 ||
+              (lastLiveBallSpeed >= 18.0 &&
+                Math.abs(exitPos.x) < PITCH.GOAL_HALF_W + 2.0 &&
+                exitPos.y < PITCH.GOAL_HEIGHT + 1.5));
+
+          if (wasCloseNearMiss && recentPostHitTimer <= 0) {
+            playCrowdNearMissSfx();
+          }
+
+          // Prepara o Tiro de Meta / Escanteio por baixo e, se foi Quase-Gol ou Defesaça, roda Replay Curto de TV!
+          prepareSetPieceFromOut(exitPos);
+
+          if ((wasDivingSaveOut || wasCloseNearMiss) && highlightReplayCooldown <= 0) {
+            const hClip = replayRecorder.extractClip('HIGHLIGHT');
+            if (hClip.frames.length > 22) {
+              highlightReplayCooldown = 16.0;
+              recentDivingSaveTimer = 0;
+              recentPostHitTimer = 0;
+              triggerBroadcastWipe();
+              replayAngle = 'BEHIND_GOAL';
+              activeReplay = {
+                frames: hClip.frames,
+                shotOrigin: hClip.shotOrigin,
+                goalZ: hClip.goalZ,
+                secondPassStartCursor: 0,
+                passNumber: 1,
+                cursor: 0,
+                scorerText: wasDivingSaveOut
+                  ? `DEFESA ESPETACULAR! • ${recentSaveClubShort}`
+                  : 'QUASE GOL! • TIROU TINTA DA TRAVE',
+                replayKind: 'HIGHLIGHT',
+                postReplayAction: 'RESUME_LIVE',
+                nextKickoffTeam: 'HOME',
+              };
+            }
+          }
         }
       }
 
@@ -1934,6 +2402,7 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
 
       const shouldRecordReplayNow =
         !activeSetPiece &&
+        !activeKickoff &&
         (half === 1 || half === 2) &&
         (celebrationTimer <= 0 || postGoalRecordFramesLeft > 0);
       if (celebrationTimer > 0 && postGoalRecordFramesLeft > 0) {
@@ -2128,9 +2597,12 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
           pauseTab,
           pauseMenuIndex,
           isReplayActive: false,
+          replayKind: 'GOAL',
           replayPass: 1,
           replayAngle,
           replayScorerText: '',
+          wipeProgress01: currentWipeProgress01,
+          introActive: false,
           stamina: pState.stamina,
           maxStamina: pState.maxStamina,
           powerPct: pState.hudPower01 * 100,
@@ -2171,6 +2643,7 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
       cancelAnimationFrame(rafId);
       ro.disconnect();
       inputCollector.detach();
+      crowdAmbience.dispose();
       stadium.dispose();
       userActor.dispose();
       homeAgents.forEach((a) => a.actor.dispose());
@@ -2225,6 +2698,7 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
         derbyName={derby.derbyName}
         stadiumLabel={resolvedStadiumLabel}
         isCareerMatch={isCareerMatch}
+        competitionTheme={compTheme}
         accentColor={compTheme.accentPrimary}
         hud={hud}
         onResume={() => controlsRef.current.resume()}
@@ -2235,6 +2709,7 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
         onCycleCamera={() => controlsRef.current.cycleCamera()}
         onCycleRadarMode={() => controlsRef.current.cycleRadarMode()}
         onSkipReplay={() => controlsRef.current.skipReplay()}
+        onSkipIntro={() => controlsRef.current.skipIntro()}
         onRestartMatch={() => controlsRef.current.restartMatch()}
         onConfirmCareerFinish={() => controlsRef.current.confirmCareerFinish()}
         onSimulateRestOfMatch={() => controlsRef.current.simulateRestOfMatch()}

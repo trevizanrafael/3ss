@@ -30,6 +30,20 @@ export interface PlayerPitchState {
   slideTimer: number;
 }
 
+export interface UserDefenderContestInfo {
+  dist: number;
+  strength: number;
+  tackling: number;
+}
+
+/**
+ * Curva progressiva de atributo (38..99 -> 0..1 com expoente 1.32):
+ * Faz um novato 67 OVR sentir o desafio real da liga, enquanto cada upgrade rumo a 85-92+ OVR é nítido!
+ */
+export function attrCurve01(attrValue: number): number {
+  return Math.pow(Math.max(0, Math.min(1, (attrValue - 38) / 61)), 1.32);
+}
+
 const tmpForward = new THREE.Vector3();
 const tmpRight = new THREE.Vector3();
 const tmpWish = new THREE.Vector3();
@@ -170,6 +184,7 @@ export function stepPlayerAndBallControl(
   teammateVel: THREE.Vector3,
   gkPos: THREE.Vector3,
   dt: number,
+  nearestContest: UserDefenderContestInfo | null = null,
 ): {
   kicked: KickKind | null;
   calledForBall: 'PASS' | 'THROUGH' | 'CROSS' | null;
@@ -186,6 +201,7 @@ export function stepPlayerAndBallControl(
     pState.suppressButtonsUntilRelease &&
     !input.shootHeld &&
     !input.passHeld &&
+    !input.throughHeld &&
     !input.lobHeld
   ) {
     pState.suppressButtonsUntilRelease = false;
@@ -210,8 +226,14 @@ export function stepPlayerAndBallControl(
   const wishMag = Math.min(1, tmpWish.length());
   if (wishMag > 0.01) tmpWish.normalize();
 
-  const baseJogSpeed = 6.2 + (attrs.agility / 99) * 1.4;
-  const maxSprintSpeed = 8.75 + (attrs.sprintSpeed / 99) * 2.55;
+  const agility01 = attrCurve01(attrs.agility);
+  const sprint01 = attrCurve01(attrs.sprintSpeed);
+  const drib01 = attrCurve01(attrs.dribbling);
+  const accel01 = attrCurve01(attrs.acceleration);
+
+  // Mesma régua física de velocidade da IA: sem bola corre mais que conduzindo; craques 88+ sobram!
+  const baseJogSpeed = 5.45 + agility01 * 1.45;
+  const maxSprintSpeed = 7.75 + sprint01 * 2.85;
   const canSprint = input.sprintHeld && pState.stamina > 5 && pState.slideTimer <= 0;
 
   const fatigueCapFactor = 0.88 + (pState.maxStamina / 100) * 0.12;
@@ -224,15 +246,24 @@ export function stepPlayerAndBallControl(
         : baseJogSpeed);
 
   if (ball.ownerId === 'USER' && pState.fakeShotAnimTimer <= 0) {
-    const dribbleEfficiency = 0.9 + (attrs.dribbling / 99) * 0.07;
+    const dribbleEfficiency = 0.865 + drib01 * 0.095;
     targetSpeed *= dribbleEfficiency;
+
+    // Disputa física ombro a ombro: marcador colado (< 1.6m) testa Força + Equilíbrio!
+    if (nearestContest && nearestContest.dist < 1.6) {
+      const myBody = attrs.strength * 0.58 + attrs.balance * 0.42;
+      const jostle01 =
+        Math.max(0, (1.6 - nearestContest.dist) / 1.2) *
+        Math.max(0.15, Math.min(1.3, (nearestContest.strength - myBody + 26) / 50));
+      targetSpeed *= 1 - jostle01 * 0.12;
+    }
   }
 
   if (pState.slideTimer > 0) {
     pState.vel.multiplyScalar(Math.max(0, 1 - 1.55 * dt));
     // Varredura contínua de desarme durante TODO o deslize do carrinho!
     const slideDistNow = Math.hypot(ball.pos.x - pState.pos.x, ball.pos.z - pState.pos.z);
-    const slideReachNow = 1.95 + (attrs.tackling / 99) * 0.45;
+    const slideReachNow = 1.85 + attrCurve01(attrs.tackling) * 0.58;
     if (
       pState.slideTimer > 0.1 &&
       slideDistNow < slideReachNow &&
@@ -256,7 +287,7 @@ export function stepPlayerAndBallControl(
       pState.vel.multiplyScalar(Math.max(0, 1 - 1.5 * dt));
     }
   } else {
-    const accelRate = 11.0 + (attrs.acceleration / 99) * 8.5;
+    const accelRate = 10.2 + accel01 * 9.2;
     pState.vel.x += (tmpWish.x * targetSpeed - pState.vel.x) * Math.min(1, accelRate * dt);
     pState.vel.z += (tmpWish.z * targetSpeed - pState.vel.z) * Math.min(1, accelRate * dt);
   }
@@ -303,9 +334,13 @@ export function stepPlayerAndBallControl(
   }
 
   const distToBall = Math.hypot(ball.pos.x - pState.pos.x, ball.pos.z - pState.pos.z);
+  const isOpponentPassInFlight =
+    ball.ownerId === null && ball.lastTouchTeam === 'AWAY' && ball.lastTouchBy !== null;
   const controlRadius = isIncomingFriendlyPass
-    ? 1.68 + (attrs.ballControl / 99) * 0.38
-    : 1.05 + (attrs.ballControl / 99) * 0.34;
+    ? 1.58 + attrCurve01(attrs.ballControl) * 0.48
+    : isOpponentPassInFlight
+      ? 0.98 + attrCurve01(attrs.interceptions) * 0.48 + attrCurve01(attrs.ballControl) * 0.16
+      : 0.98 + attrCurve01(attrs.ballControl) * 0.42;
   const maxTrapHeight = isIncomingFriendlyPass ? 2.05 : 1.6;
 
   if (
@@ -423,7 +458,9 @@ export function stepPlayerAndBallControl(
     isChip: boolean,
   ) => {
     const baseAim = wishMag > 0.18 ? tmpWish.clone() : tmpForward.clone();
-    const finSkill = attrs.finishing / 99;
+    const finSkill = attrCurve01(attrs.finishing);
+    const balSkill = attrCurve01(attrs.balance);
+    const shotPwrSkill = attrCurve01(attrs.shotPower);
     const distFromGoalLine = Math.max(3.5, Math.abs(-PITCH.HALF_L - ball.pos.z));
 
     ball.ownerId = null;
@@ -432,11 +469,11 @@ export function stepPlayerAndBallControl(
     ball.touchCooldown = 0.24;
 
     if (intent === 'SHOT') {
-      // MIRA SEMI-ASSISTIDA REALISTA: premia equilíbrio corporal, ângulo limpo e espaço dentro da área!
+      // MIRA SEMI-ASSISTIDA REALISTA: premia equilíbrio corporal, ângulo limpo, espaço livre da zaga e evolução de OVR!
       const bestSide = pickSmartBestCornerSign(ball.pos, gkPos, input.moveX);
-      const longSkill = attrs.longShots / 99;
+      const longSkill = attrCurve01(attrs.longShots);
       const effectiveSkill =
-        distFromGoalLine > 16.5 ? finSkill * 0.42 + longSkill * 0.58 : finSkill;
+        distFromGoalLine > 16.5 ? finSkill * 0.38 + longSkill * 0.62 : finSkill;
 
       const toGoalLen = Math.max(1, Math.hypot(-ball.pos.x, -PITCH.HALF_L - ball.pos.z));
       const gDirX = -ball.pos.x / toGoalLen;
@@ -445,14 +482,20 @@ export function stepPlayerAndBallControl(
       const faceZ = Math.cos(pState.facingYaw);
       const bodyAlign01 = Math.max(0, Math.min(1, (faceX * gDirX + faceZ * gDirZ + 0.15) / 1.15));
       const angleOpen01 = Math.max(0.28, Math.abs(gDirZ));
-      const sprintPenalty = canSprint && horizSpeed > 7.4 ? 1.0 : 0.0;
+      const sprintPenalty = (canSprint && horizSpeed > 7.1 ? 1.0 : 0.0) * (1.15 - balSkill * 0.42);
+      const defPressurePenalty =
+        nearestContest && nearestContest.dist < 2.25
+          ? ((2.25 - nearestContest.dist) / 2.25) * (1.28 - balSkill * 0.65)
+          : 0;
       const stickAim01 = Math.min(1, Math.abs(input.moveX) / 0.72);
 
       if (isChip) {
         // CAVADINHA (LB + B): Parábola gravitacional pura (sobe redondinha e cai de cima pra baixo no gol!)
         pState.lastKickUsedLeftFoot = player.preferredFoot === 'ESQUERDA';
-        const errorX = (Math.random() - 0.5) * ((1 - finSkill) * 1.45 + sprintPenalty * 0.65);
-        const targetX = bestSide * (1.85 + finSkill * 1.05) + errorX;
+        const errorX =
+          (Math.random() - 0.5) *
+          ((1 - finSkill) * 1.55 + sprintPenalty * 0.65 + defPressurePenalty * 0.9);
+        const targetX = bestSide * (1.75 + finSkill * 1.12) + errorX;
         const dx = targetX - ball.pos.x;
         const dz = -PITCH.HALF_L + 0.95 - ball.pos.z;
         const rawDist = Math.max(3.8, Math.hypot(dx, dz));
@@ -493,27 +536,31 @@ export function stepPlayerAndBallControl(
         pState.lastKickUsedLeftFoot = targetCornerSign === -1;
 
         const farPenalty =
-          distFromGoalLine > 18
-            ? (distFromGoalLine - 18) * (distFromGoalLine > 28 ? 0.26 : 0.14)
+          distFromGoalLine > 17.5
+            ? (distFromGoalLine - 17.5) * (distFromGoalLine > 27 ? 0.28 : 0.16)
             : 0;
         const dispersion =
-          (1 - effectiveSkill) * 1.75 +
-          sprintPenalty * 0.9 +
-          (1 - bodyAlign01) * 1.15 +
+          (1 - effectiveSkill) * 1.95 +
+          sprintPenalty * 0.95 +
+          (1 - bodyAlign01) * (1.28 - balSkill * 0.45) +
+          defPressurePenalty * 1.35 +
           farPenalty;
         const cornerTuck =
-          (2.25 + effectiveSkill * 0.98 + stickAim01 * 0.45) *
-          (0.72 + 0.28 * bodyAlign01) *
-          (0.76 + 0.24 * angleOpen01);
+          (2.05 + effectiveSkill * 1.15 + stickAim01 * 0.45) *
+          (0.7 + 0.3 * bodyAlign01) *
+          (0.75 + 0.25 * angleOpen01);
         const targetX = targetCornerSign * cornerTuck + (Math.random() - 0.5) * dispersion;
 
         const overLift = power > 0.78 ? (power - 0.78) * 13.5 : 0;
         const targetY =
-          0.65 + power * 1.92 + overLift + (Math.random() - 0.42) * (1 - effectiveSkill) * 0.65;
+          0.65 +
+          power * 1.92 +
+          overLift +
+          (Math.random() - 0.42) * ((1 - effectiveSkill) * 0.7 + defPressurePenalty * 0.45);
 
-        const horizSpd = (24.5 + (attrs.shotPower / 99) * 9.0) * (0.68 + power * 0.34);
+        const horizSpd = (23.8 + shotPwrSkill * 9.8) * (0.68 + power * 0.34);
         const distanceSpinScale = Math.max(0.65, Math.min(1.08, 22 / distFromGoalLine));
-        const spinY = targetCornerSign * (18.5 + effectiveSkill * 5.5) * distanceSpinScale;
+        const spinY = targetCornerSign * (17.5 + effectiveSkill * 6.8) * distanceSpinScale;
         const spinX = -2.0;
 
         const solvedVel = solveTenseShotVelocity(
@@ -530,32 +577,34 @@ export function stepPlayerAndBallControl(
         kicked = 'FINESSE_SHOT';
         playBallKickSfx(0.58 + power * 0.36);
       } else {
-        // CHUTE FORTE (B): letal se você limpar o lance e bater equilibrado na área; difícil no chutão apressado!
+        // CHUTE FORTE (B): letal se você limpar o lance e bater equilibrado na área; difícil prensado ou de longe com OVR baixo!
         pState.lastKickUsedLeftFoot = player.preferredFoot === 'ESQUERDA';
         const distPenalty =
-          distFromGoalLine > 16.5
-            ? (distFromGoalLine - 16.5) * (distFromGoalLine > 27 ? 0.25 : 0.13)
+          distFromGoalLine > 16.0
+            ? (distFromGoalLine - 16.0) * (distFromGoalLine > 26.5 ? 0.27 : 0.15)
             : 0;
         const dispersion =
-          (1 - effectiveSkill) * 2.15 +
-          sprintPenalty * 1.05 +
-          (1 - bodyAlign01) * 1.35 +
+          (1 - effectiveSkill) * 2.35 +
+          sprintPenalty * 1.1 +
+          (1 - bodyAlign01) * (1.42 - balSkill * 0.48) +
+          defPressurePenalty * 1.5 +
           distPenalty;
         const cornerReach =
-          (1.65 + effectiveSkill * 1.15 + stickAim01 * 0.62) *
+          (1.48 + effectiveSkill * 1.32 + stickAim01 * 0.62) *
           (0.66 + 0.34 * bodyAlign01) *
           (0.72 + 0.28 * angleOpen01);
         const targetX = bestSide * cornerReach + (Math.random() - 0.5) * dispersion;
 
         const overPowerLift =
-          power > 0.76 ? (power - 0.76) * 15.0 * (1.3 - effectiveSkill * 0.55) : 0;
+          power > 0.76 ? (power - 0.76) * 15.0 * (1.35 - effectiveSkill * 0.6) : 0;
         const targetY =
           0.42 +
           power * 2.08 +
           overPowerLift +
-          (Math.random() - 0.4) * ((1 - effectiveSkill) * 0.75 + sprintPenalty * 0.35);
+          (Math.random() - 0.4) *
+            ((1 - effectiveSkill) * 0.82 + sprintPenalty * 0.35 + defPressurePenalty * 0.5);
 
-        const maxShotSpd = 25.5 + (attrs.shotPower / 99) * 13.5;
+        const maxShotSpd = 24.5 + shotPwrSkill * 14.5;
         const horizSpd = maxShotSpd * (0.62 + power * 0.38);
         const spinX = -3.4;
         const spinY = (Math.random() - 0.5) * 2.2;
@@ -742,7 +791,7 @@ export function stepPlayerAndBallControl(
         }
       }
     }
-  } else if (!canStrike) {
+  } else if (!canStrike && !pState.suppressButtonsUntilRelease) {
     // SEM A BOLA:
     // - Se um COMPANHEIRO está com a bola: A pede passe no pé, Y pede enfiada, X pede cruzamento/virada, B pede chute!
     // - Se um ADVERSÁRIO está com a bola: A dá o BOTE em pé, X dá o CARRINHO!

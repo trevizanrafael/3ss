@@ -72,8 +72,7 @@ export function playGoalRoarSfx(): void {
   if (!ctx) return;
   const t0 = ctx.currentTime;
 
-  // Ruído filtrado simulando o "SWISH" da rede seguido pelo rugido da torcida!
-  const bufSize = Math.floor(ctx.sampleRate * 1.45);
+  const bufSize = Math.floor(ctx.sampleRate * 1.65);
   const buffer = ctx.createBuffer(1, bufSize, ctx.sampleRate);
   const data = buffer.getChannelData(0);
   for (let i = 0; i < bufSize; i++) {
@@ -85,21 +84,89 @@ export function playGoalRoarSfx(): void {
 
   const filter = ctx.createBiquadFilter();
   filter.type = 'bandpass';
-  filter.frequency.setValueAtTime(1400, t0); // Swish agudo da rede nos primeiros 90ms
-  filter.frequency.exponentialRampToValueAtTime(520, t0 + 0.22); // Rugido encorpado da torcida!
+  filter.frequency.setValueAtTime(1400, t0);
+  filter.frequency.exponentialRampToValueAtTime(520, t0 + 0.22);
   filter.Q.setValueAtTime(0.85, t0);
 
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(0.001, t0);
-  gain.gain.linearRampToValueAtTime(0.16, t0 + 0.05);
-  gain.gain.linearRampToValueAtTime(0.13, t0 + 0.45);
-  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.42);
+  gain.gain.linearRampToValueAtTime(0.18, t0 + 0.05);
+  gain.gain.linearRampToValueAtTime(0.14, t0 + 0.55);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.62);
 
   noise.connect(filter);
   filter.connect(gain);
   gain.connect(ctx.destination);
   noise.start(t0);
-  noise.stop(t0 + 1.45);
+  noise.stop(t0 + 1.65);
+}
+
+/** Reação coletiva "UUUUUUH!" da arquibancada quando um chute tira tinta da trave! */
+export function playCrowdNearMissSfx(): void {
+  const ctx = ctxOrNull();
+  if (!ctx) return;
+  const t0 = ctx.currentTime;
+
+  const bufSize = Math.floor(ctx.sampleRate * 0.92);
+  const buffer = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufSize; i++) {
+    data[i] = (Math.random() * 2 - 1) * 0.75;
+  }
+
+  const noise = ctx.createBufferSource();
+  noise.buffer = buffer;
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.setValueAtTime(690, t0);
+  filter.frequency.exponentialRampToValueAtTime(295, t0 + 0.78);
+  filter.Q.setValueAtTime(2.1, t0);
+
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.001, t0);
+  gain.gain.linearRampToValueAtTime(0.11, t0 + 0.11);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.9);
+
+  noise.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+  noise.start(t0);
+  noise.stop(t0 + 0.92);
+}
+
+/** Explosão curta e aplauso da torcida após grande defesa do goleiro! */
+export function playCrowdSaveApplauseSfx(): void {
+  const ctx = ctxOrNull();
+  if (!ctx) return;
+  const t0 = ctx.currentTime;
+
+  const bufSize = Math.floor(ctx.sampleRate * 0.75);
+  const buffer = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufSize; i++) {
+    data[i] = (Math.random() * 2 - 1) * 0.7;
+  }
+
+  const noise = ctx.createBufferSource();
+  noise.buffer = buffer;
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.setValueAtTime(920, t0);
+  filter.frequency.exponentialRampToValueAtTime(480, t0 + 0.68);
+  filter.Q.setValueAtTime(1.1, t0);
+
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.001, t0);
+  gain.gain.linearRampToValueAtTime(0.095, t0 + 0.06);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.72);
+
+  noise.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+  noise.start(t0);
+  noise.stop(t0 + 0.75);
 }
 
 /** Apito curto de árbitro ao iniciar jogada ou encerrar sessão */
@@ -139,4 +206,111 @@ export function playWhistleSfx(doubleWhistle = false): void {
   if (doubleWhistle) {
     blow(0.22, 0.34);
   }
+}
+
+export interface CrowdAmbienceHandle {
+  update: (boxDanger01: number, mutedOrPaused: boolean) => void;
+  dispose: () => void;
+}
+
+/**
+ * Cama Sonora Contínua de Estádio (Canto & Murmúrio Vivo durante os 90 minutos!):
+ * - Escala volume/energia conforme o tamanho do palco (Série B discreta vs Final de Libertadores ensurdecedora)
+ * - Cresce organicamente sempre que um time invade a grande área (`boxDanger01` 0..1)!
+ */
+export function createLiveCrowdAmbience(atmosphereScale01 = 0.65): CrowdAmbienceHandle {
+  let noiseNode: AudioBufferSourceNode | null = null;
+  let chantLfo: OscillatorNode | null = null;
+  let masterGain: GainNode | null = null;
+  let roarFilter: BiquadFilterNode | null = null;
+  let disposed = false;
+
+  const ensureStarted = () => {
+    if (disposed || noiseNode) return;
+    const ctx = ctxOrNull();
+    if (!ctx) return;
+
+    const seconds = 4;
+    const len = ctx.sampleRate * seconds;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const ch = buf.getChannelData(0);
+    // Ruído rosa suave p/ soar como multidão humana de verdade (zero chiado agudo!)
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < len; i++) {
+      const w = Math.random() * 2 - 1;
+      b0 = 0.99765 * b0 + w * 0.099046;
+      b1 = 0.963 * b1 + w * 0.2965164;
+      b2 = 0.57 * b2 + w * 1.0526913;
+      ch[i] = (b0 + b1 + b2 + w * 0.1848) * 0.16;
+    }
+
+    noiseNode = ctx.createBufferSource();
+    noiseNode.buffer = buf;
+    noiseNode.loop = true;
+
+    roarFilter = ctx.createBiquadFilter();
+    roarFilter.type = 'bandpass';
+    roarFilter.frequency.value = 320 + atmosphereScale01 * 120;
+    roarFilter.Q.value = 0.95;
+
+    chantLfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    // Cadência rítmica de arquibancada cantando (~1.4 Hz em jogos grandes!)
+    chantLfo.frequency.value = 0.85 + atmosphereScale01 * 0.75;
+    lfoGain.gain.value = 45 + atmosphereScale01 * 55;
+    chantLfo.connect(lfoGain);
+    lfoGain.connect(roarFilter.frequency);
+
+    masterGain = ctx.createGain();
+    masterGain.gain.value = 0.0001;
+
+    noiseNode.connect(roarFilter);
+    roarFilter.connect(masterGain);
+    masterGain.connect(ctx.destination);
+
+    noiseNode.start();
+    chantLfo.start();
+  };
+
+  return {
+    update: (boxDanger01: number, mutedOrPaused: boolean) => {
+      if (disposed) return;
+      const isGlobalMuted = useUiSoundStore.getState().muted;
+      if (isGlobalMuted || mutedOrPaused) {
+        if (masterGain && matchAudioCtx) {
+          masterGain.gain.setTargetAtTime(0.0001, matchAudioCtx.currentTime, 0.08);
+        }
+        return;
+      }
+
+      ensureStarted();
+      if (!masterGain || !roarFilter || !matchAudioCtx) return;
+
+      const danger = Math.max(0, Math.min(1, boxDanger01));
+      const baseVol = 0.016 + atmosphereScale01 * 0.028;
+      const targetVol = baseVol + danger * (0.022 + atmosphereScale01 * 0.022);
+      const targetFreq = 310 + atmosphereScale01 * 110 + danger * 240;
+
+      masterGain.gain.setTargetAtTime(targetVol, matchAudioCtx.currentTime, 0.16);
+      roarFilter.frequency.setTargetAtTime(targetFreq, matchAudioCtx.currentTime, 0.18);
+    },
+    dispose: () => {
+      if (disposed) return;
+      disposed = true;
+      try {
+        noiseNode?.stop();
+        chantLfo?.stop();
+        noiseNode?.disconnect();
+        chantLfo?.disconnect();
+        roarFilter?.disconnect();
+        masterGain?.disconnect();
+      } catch {
+        // Ignora desconexão duplicada
+      }
+      noiseNode = null;
+      chantLfo = null;
+      roarFilter = null;
+      masterGain = null;
+    },
+  };
 }

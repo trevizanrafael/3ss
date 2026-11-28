@@ -94,7 +94,7 @@ export class GoalReplayRecorder {
     if (this.count < this.capacity) this.count += 1;
   }
 
-  extractClip(forGoal = true): {
+  extractClip(mode: 'GOAL' | 'HIGHLIGHT' | 'INSTANT' = 'GOAL'): {
     frames: ReplayFrameSnapshot[];
     shotOrigin: THREE.Vector3;
     goalZ: number;
@@ -109,13 +109,13 @@ export class GoalReplayRecorder {
     const lastBall = frames[frames.length - 1]?.ballPos;
     const goalZ = lastBall && lastBall.z > 0 ? PITCH.HALF_L : -PITCH.HALF_L;
 
-    if (!forGoal) {
+    if (mode === 'INSTANT') {
       const origin = (frames[Math.floor(frames.length * 0.35)]?.ballPos ?? new THREE.Vector3()).clone();
       return { frames, shotOrigin: origin, goalZ, secondPassStartCursor: 0 };
     }
 
-    let shotFrameIdx = Math.max(0, frames.length - 105);
-    for (let i = frames.length - 20; i >= Math.max(1, frames.length - 230); i--) {
+    let shotFrameIdx = Math.max(0, frames.length - (mode === 'HIGHLIGHT' ? 80 : 105));
+    for (let i = frames.length - 12; i >= Math.max(1, frames.length - 210); i--) {
       const prev = frames[i - 1];
       const curr = frames[i];
       if (prev.ballOwnerId !== null && curr.ballOwnerId === null) {
@@ -128,7 +128,8 @@ export class GoalReplayRecorder {
       }
     }
 
-    const clipStartIdx = Math.max(0, shotFrameIdx - 84);
+    const leadBeforeFrames = mode === 'HIGHLIGHT' ? 42 : 84;
+    const clipStartIdx = Math.max(0, shotFrameIdx - leadBeforeFrames);
     const trimmed = frames.slice(clipStartIdx);
     const localShotIdx = shotFrameIdx - clipStartIdx;
     const secondPassStartCursor = Math.max(0, localShotIdx - 32);

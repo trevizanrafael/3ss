@@ -14,6 +14,7 @@ export type AgentTacticalDuty =
   | 'SECOND_DEFENDER'
   | 'SUPPORT_TRIANGLE'
   | 'DEPTH_RUNNER'
+  | 'BOX_CRASH'
   | 'ZONAL_ANCHOR';
 
 export interface TacticalParticipantSnapshot {
@@ -195,6 +196,7 @@ export function stepTeamTacticalCoordinator(
   opponents: TacticalParticipantSnapshot[],
   forceTeamPressHeld: boolean,
   dt: number,
+  opponentChargingShot = false,
 ): void {
   // 1. Filtro passa-baixa na posição da bola (Histerese anti-tremida nas âncoras!)
   const ballSmoothAlpha = 1 - Math.exp(-dt * 1.65);
@@ -318,8 +320,81 @@ export function stepTeamTacticalCoordinator(
     }
 
     const refPos = carrier ? carrier.pos : ball.pos;
+    const carrierProg = (refPos.z * coord.attackDir) / PITCH.HALF_L;
+    const effectiveOffsideProg = Math.max(oppOffsideProg, Math.max(liveBallProg, carrierProg));
 
-    // 5A. Seleciona 2 companheiros próximos (não-portadores e não-USER) para abrir linhas limpas de passe (Support Spots!)
+    // 5A. OCUPAÇÃO REAL DE ÁREA ("GET INTO THE BOX" / CUTBACK & SEGUNDO PAU):
+    // Quando a bola entra nos últimos ~25m (ou você desce pela ponta/ao lado da trave),
+    // preenche automaticamente Marca do Pênalti, Segundo Pau e Meia-Lua — inclusive fazendo
+    // rotação posicional se você for o ATA e tiver saído da área!
+    const inBoxAttackZone =
+      carrierProg > 0.51 ||
+      (carrierProg > 0.38 && Math.abs(refPos.x) > 10.5);
+
+    if (inBoxAttackZone) {
+      const maxLegalAbsZ = Math.min(
+        PITCH.HALF_L - 4.2,
+        Math.max(12.0, (effectiveOffsideProg - 0.015) * PITCH.HALF_L),
+      );
+      const carrierWideSide = Math.abs(refPos.x) > 3.5 ? Math.sign(refPos.x) : 1;
+      const veryDeepByline = carrierProg > 0.78; // Ao lado da trave / linha de fundo!
+
+      // 3 Zonas Letais de Assistência: (1) Pênalti/Cutback central, (2) Segundo Pau, (3) Entrada da Área
+      const boxSpots: THREE.Vector3[] = [
+        new THREE.Vector3(
+          Math.abs(refPos.x) > 5.0 ? carrierWideSide * 1.35 : -carrierWideSide * 3.2,
+          0,
+          coord.attackDir * Math.min(maxLegalAbsZ, PITCH.HALF_L - (veryDeepByline ? 8.2 : 10.6)),
+        ),
+        new THREE.Vector3(
+          -carrierWideSide * 5.2,
+          0,
+          coord.attackDir * Math.min(maxLegalAbsZ, PITCH.HALF_L - (veryDeepByline ? 6.8 : 8.6)),
+        ),
+        new THREE.Vector3(
+          -carrierWideSide * 1.8,
+          0,
+          coord.attackDir * Math.min(maxLegalAbsZ, PITCH.HALF_L - 16.2),
+        ),
+      ];
+
+      const boxRunners = teammates.filter(
+        (t) =>
+          !t.isUser &&
+          !coord.directives.has(t.id) &&
+          (t.slot.line === 'FWD' || (t.slot.line === 'MID' && !t.slot.holdingAnchor)),
+      );
+
+      const usedRunnerIds = new Set<string>();
+      for (const spot of boxSpots) {
+        // Se o próprio usuário já estiver parado exatamente nesse spot (< 3.8m), deixa o spot pra ele!
+        const userAlreadyThere = teammates.some(
+          (t) => t.isUser && t.id !== carrier?.id && Math.hypot(t.pos.x - spot.x, t.pos.z - spot.z) < 3.8,
+        );
+        if (userAlreadyThere) continue;
+
+        let bestRunner: TacticalParticipantSnapshot | null = null;
+        let bestDist = Infinity;
+        for (const r of boxRunners) {
+          if (usedRunnerIds.has(r.id)) continue;
+          const d = Math.hypot(r.pos.x - spot.x, r.pos.z - spot.z);
+          if (d < bestDist) {
+            bestDist = d;
+            bestRunner = r;
+          }
+        }
+        if (bestRunner) {
+          usedRunnerIds.add(bestRunner.id);
+          coord.directives.set(bestRunner.id, {
+            duty: 'BOX_CRASH',
+            targetPos: spot,
+            urgency01: 0.98,
+          });
+        }
+      }
+    }
+
+    // 5B. Seleciona companheiros restantes próximos para abrir linhas limpas de passe (Support Spots!)
     const supportCandidates = teammates
       .filter((t) => !t.isUser && !coord.directives.has(t.id))
       .map((t) => {
@@ -376,9 +451,9 @@ export function stepTeamTacticalCoordinator(
         }
         score += Math.min(12, nearestOpp * 1.35);
 
-        // Respeita a linha de impedimento
+        // Respeita a linha real de impedimento (considerando a posição da bola!)
         const spotProg = (sz * coord.attackDir) / PITCH.HALF_L;
-        if (spotProg > oppOffsideProg - 0.015) {
+        if (spotProg > effectiveOffsideProg - 0.015) {
           score -= 30;
         }
 
@@ -395,22 +470,21 @@ export function stepTeamTacticalCoordinator(
       });
     });
 
-    // 5B. Aciona 1 infiltração em profundidade (`DEPTH_RUNNER`) nas costas da zaga!
+    // 5C. Aciona 1 infiltração em profundidade (`DEPTH_RUNNER`) no facão entre zagueiro e lateral!
     if (coord.depthRunTimer > 0) {
       coord.depthRunTimer = Math.max(0, coord.depthRunTimer - dt);
       if (coord.depthRunTimer <= 0) coord.depthRunnerId = null;
     }
 
-    const carrierProg = (refPos.z * coord.attackDir) / PITCH.HALF_L;
-    if (coord.depthRunTimer <= 0 && carrierProg > -0.18 && carrierProg < 0.68) {
+    if (coord.depthRunTimer <= 0 && carrierProg > -0.2 && carrierProg <= 0.56) {
       const runners = teammates.filter(
         (t) =>
           !t.isUser &&
           t.id !== carrier?.id &&
+          !coord.directives.has(t.id) &&
           (t.slot.line === 'FWD' || (t.slot.line === 'MID' && !t.slot.holdingAnchor)),
       );
       if (runners.length > 0) {
-        // Escolhe o atacante/meia mais livre para atacar as costas da linha defensiva!
         let chosen = runners[0];
         let bestOpenness = -1;
         for (const r of runners) {
@@ -424,8 +498,13 @@ export function stepTeamTacticalCoordinator(
           }
         }
         const anc = baseAnchors.get(chosen.id)!;
-        const targetProg = Math.min(0.88, oppOffsideProg + 0.09);
-        const runX = Math.max(-PITCH.HALF_W + 5, Math.min(PITCH.HALF_W - 5, anc.x * 0.78));
+        const targetProg = Math.min(0.89, effectiveOffsideProg + 0.08);
+        // Ataca o corredor entre ZAG e LAT (meio-espaço ~±9..13m) em vez de correr reto pro peito do zagueiro!
+        const channelSign = Math.abs(anc.x) > 2.5 ? Math.sign(anc.x) : refPos.x >= 0 ? -1 : 1;
+        const runX = Math.max(
+          -PITCH.HALF_W + 5,
+          Math.min(PITCH.HALF_W - 5, anc.x * 0.65 + channelSign * 3.8),
+        );
         const runZ = targetProg * coord.attackDir * PITCH.HALF_L;
         coord.depthRunnerId = chosen.id;
         coord.depthRunTarget.set(runX, 0, runZ);
@@ -498,7 +577,15 @@ export function stepTeamTacticalCoordinator(
       const toOwnGoalX = 0 - predX;
       const toOwnGoalZ = ownGoalZ - predZ;
       const toGoalLen = Math.max(1, Math.hypot(toOwnGoalX, toOwnGoalZ));
-      const containOffset = forceTeamPressHeld ? 0.85 : 1.95;
+      // Dentro do terço defensivo (ou quando o portador arma o chute!), fecha firme p/ contestar/travar!
+      const containOffset =
+        forceTeamPressHeld || opponentChargingShot
+          ? 0.48
+          : distThreatFromOwnGoal < 19.0
+            ? 0.92
+            : distThreatFromOwnGoal < 28.0
+              ? 1.38
+              : 1.75;
 
       coord.directives.set(bestPresserId, {
         duty: 'FIRST_DEFENDER',
