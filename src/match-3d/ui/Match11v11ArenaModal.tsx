@@ -302,14 +302,30 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
     simulateRestOfMatch: () => {},
   });
 
-  const callbacksRef = useRef({ onExit, onCompleteCareerMatch, player, isCareerMatch });
-  callbacksRef.current = { onExit, onCompleteCareerMatch, player, isCareerMatch };
+  const callbacksRef = useRef({
+    onExit,
+    onCompleteCareerMatch,
+    player,
+    isCareerMatch,
+    club,
+    venueStadiumName,
+  });
+  callbacksRef.current = {
+    onExit,
+    onCompleteCareerMatch,
+    player,
+    isCareerMatch,
+    club,
+    venueStadiumName,
+  };
 
   useEffect(() => {
     const host = canvasHostRef.current;
     if (!host || !loadedSquads) return;
 
     const activePlayer = callbacksRef.current.player;
+    const rawUserClub = callbacksRef.current.club;
+    const activeVenueStadiumName = callbacksRef.current.venueStadiumName;
     const homeClub = derby.homeClub;
     const rivalClub = derby.rivalClub;
     const awayRenderClub = derby.awayRenderClub;
@@ -318,10 +334,8 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
     const awayLineup = buildTeamMatchLineup(loadedSquads.away, null, null, false);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#071226');
-    scene.fog = new THREE.FogExp2('#071226', 0.0034);
 
-    const camera = new THREE.PerspectiveCamera(50, 1, 0.2, 340);
+    const camera = new THREE.PerspectiveCamera(50, 1, 0.2, 760);
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
       powerPreference: 'high-performance',
@@ -341,16 +355,23 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
     floodRim.position.set(-28, 34, -40);
     scene.add(floodRim);
 
-    const stadiumHostClub = isUserVenueHome === false ? rivalClub : homeClub;
-    const stadiumGuestClub = isUserVenueHome === false ? homeClub : rivalClub;
+    const stadiumHostClub = isUserVenueHome === false ? rivalClub : rawUserClub;
+    const stadiumGuestClub = isUserVenueHome === false ? rawUserClub : rivalClub;
     const isDerbyRivalry = Boolean(
-      resolveRivalryMatchContext(homeClub.id, rivalClub.id, isUserVenueHome, false),
+      resolveRivalryMatchContext(rawUserClub.id, rivalClub.id, isUserVenueHome, false),
     );
     const stadium = buildStadium3D(stadiumHostClub, compTheme, stadiumGuestClub, derby.derbyName, {
       competitionId: compTheme.id,
       stageLabel: derby.derbyName,
+      venueStadiumName: activeVenueStadiumName,
+      isNeutralVenue: Boolean(activeVenueStadiumName),
       isRivalry: isDerbyRivalry,
     });
+    const baseSkyHex = stadium.skyColorHex ?? '#071226';
+    const baseFogDensity = stadium.fogDensity ?? 0.0034;
+    const matchFog = new THREE.FogExp2(baseSkyHex, baseFogDensity);
+    scene.background = new THREE.Color(baseSkyHex);
+    scene.fog = matchFog;
     scene.add(stadium.root);
     const crowdAmbience = createLiveCrowdAmbience(stadium.atmosphereIntensity01);
 
@@ -526,7 +547,7 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
     let activeSetPiece: ActiveSetPiece | null = null;
     let activeKickoff: ActiveKickoffState | null = null;
     let postSceneGraceTimer = 0.55;
-    let introTimer = 4.6;
+    let introTimer = stadium.introDurationSec;
     let introElapsed = 0;
     let wipeTimer = 0;
     const wipeDuration = 0.44;
@@ -1043,6 +1064,8 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
     const finishIntroToKickoff = () => {
       if (introTimer <= 0) return;
       introTimer = 0;
+      stadium.setExteriorVisible?.(false);
+      matchFog.density = baseFogDensity;
       triggerBroadcastWipe();
       setupKickoff('HOME');
       pState.suppressButtonsUntilRelease = true;
@@ -1243,13 +1266,16 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
           finishIntroToKickoff();
         } else if (introTimer <= 0) {
           introTimer = 0;
+          stadium.setExteriorVisible?.(false);
+          matchFog.density = baseFogDensity;
           triggerBroadcastWipe();
           setupKickoff('HOME');
         } else {
           // 22 titulares perfeitamente alinhados ombro a ombro na mesma linha X (incluindo o seu craque!)
-          const walkProg = Math.min(1, introElapsed / 2.2);
+          const walkStartOffset = stadium.sampleIntroCamera ? 2.6 : 0;
+          const walkProg = Math.max(0, Math.min(1, (introElapsed - walkStartOffset) / 2.2));
           const lineX = 16.5 - walkProg * 5.2;
-          const isWalking = introElapsed < 2.2;
+          const isWalking = introElapsed >= walkStartOffset && introElapsed < walkStartOffset + 2.2;
           const walkSpd = isWalking ? 2.1 : 0;
           const faceCamYaw = Math.PI / 2;
 
@@ -1305,17 +1331,29 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
 
           stadium.ballMesh.position.set(PITCH.HALF_W - 2.0, 0.95, 0);
 
-          if (introElapsed < 2.3) {
-            // Tomada 1: Voo panorâmico aéreo revelando a arquitetura do estádio e a torcida!
-            const t1 = introElapsed / 2.3;
-            camera.position.set(36 - t1 * 6, 26 - t1 * 8, -24 + t1 * 16);
-            camera.lookAt(0, 3.0 - t1 * 1.2, 0);
+          if (stadium.sampleIntroCamera) {
+            const droneFrame = stadium.sampleIntroCamera(
+              introElapsed,
+              stadium.introDurationSec,
+              lineX,
+            );
+            stadium.setExteriorVisible?.(droneFrame.showExteriorCity);
+            matchFog.density = droneFrame.showExteriorCity ? 0.0011 : baseFogDensity;
+            camera.position.copy(droneFrame.camPos);
+            camera.lookAt(droneFrame.lookAt);
           } else {
-            // Tomada 2: Travelling baixo de TV passando pelos atletas perfilados e pelo seu craque!
-            const t2 = Math.min(1, (introElapsed - 2.3) / 2.3);
-            const panZ = -8.5 + t2 * 14.0;
-            camera.position.set(lineX + 6.4, 1.85, panZ);
-            camera.lookAt(lineX, 1.35, panZ - 1.2);
+            stadium.setExteriorVisible?.(false);
+            matchFog.density = baseFogDensity;
+            if (introElapsed < 2.3) {
+              const t1 = introElapsed / 2.3;
+              camera.position.set(36 - t1 * 6, 26 - t1 * 8, -24 + t1 * 16);
+              camera.lookAt(0, 3.0 - t1 * 1.2, 0);
+            } else {
+              const t2 = Math.min(1, (introElapsed - 2.3) / 2.3);
+              const panZ = -8.5 + t2 * 14.0;
+              camera.position.set(lineX + 6.4, 1.85, panZ);
+              camera.lookAt(lineX, 1.35, panZ - 1.2);
+            }
           }
           stadium.updateDynamicElements(timeSec, 0, ball.netHitPoint, true, false, camera.position);
 
