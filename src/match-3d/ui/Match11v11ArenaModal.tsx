@@ -1246,42 +1246,58 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
           triggerBroadcastWipe();
           setupKickoff('HOME');
         } else {
-          // Jogadores perfilados caminhando para o centro na abertura oficial da transmissão!
+          // 22 titulares perfeitamente alinhados ombro a ombro na mesma linha X (incluindo o seu craque!)
           const walkProg = Math.min(1, introElapsed / 2.2);
           const lineX = 16.5 - walkProg * 5.2;
           const isWalking = introElapsed < 2.2;
           const walkSpd = isWalking ? 2.1 : 0;
           const faceCamYaw = Math.PI / 2;
 
-          userActor.root.position.set(lineX + 0.35, 0, -2.2);
-          userActor.root.rotation.y = faceCamYaw;
-          animatePitchActor(
-            userActor,
-            isWalking ? 'RUN' : 'IDLE',
-            walkSpd,
-            0,
-            activePlayer.preferredFoot === 'ESQUERDA',
-            dt,
-            timeSec,
-          );
-
-          homeGk.actor.root.position.set(lineX, 0, -11.5);
+          homeGk.actor.root.position.set(lineX, 0, -11.6);
           homeGk.actor.root.rotation.y = faceCamYaw;
           animatePitchActor(homeGk.actor, isWalking ? 'RUN' : 'IDLE', walkSpd, 0, false, dt, timeSec);
 
-          homeAgents.forEach((a, idx) => {
-            const zSlot = -9.8 + idx * 0.92 + (idx >= 2 ? 0.9 : 0);
-            a.actor.root.position.set(lineX, 0, zSlot);
-            a.actor.root.rotation.y = faceCamYaw;
-            animatePitchActor(a.actor, isWalking ? 'RUN' : 'IDLE', walkSpd, 0, false, dt, timeSec);
+          // Insere seu craque exatamente na fila dos 10 jogadores de linha (todos cravados em x = lineX!)
+          const homeOutfieldLine = [
+            ...homeAgents.slice(0, Math.min(userSlotIdx, homeAgents.length)),
+            null, // slot exato do seu jogador na fila!
+            ...homeAgents.slice(Math.min(userSlotIdx, homeAgents.length)),
+          ];
+          homeOutfieldLine.forEach((agOrUser, idx) => {
+            const zSlot = -10.55 + idx * 0.96;
+            if (agOrUser === null) {
+              userActor.root.position.set(lineX, 0, zSlot);
+              userActor.root.rotation.y = faceCamYaw;
+              animatePitchActor(
+                userActor,
+                isWalking ? 'RUN' : 'IDLE',
+                walkSpd,
+                0,
+                activePlayer.preferredFoot === 'ESQUERDA',
+                dt,
+                timeSec,
+              );
+            } else {
+              agOrUser.actor.root.position.set(lineX, 0, zSlot);
+              agOrUser.actor.root.rotation.y = faceCamYaw;
+              animatePitchActor(
+                agOrUser.actor,
+                isWalking ? 'RUN' : 'IDLE',
+                walkSpd,
+                0,
+                false,
+                dt,
+                timeSec,
+              );
+            }
           });
 
-          awayGk.actor.root.position.set(lineX, 0, 2.2);
+          awayGk.actor.root.position.set(lineX, 0, 2.0);
           awayGk.actor.root.rotation.y = faceCamYaw;
           animatePitchActor(awayGk.actor, isWalking ? 'RUN' : 'IDLE', walkSpd, 0, false, dt, timeSec);
 
           awayAgents.forEach((a, idx) => {
-            const zSlot = 3.4 + idx * 0.92;
+            const zSlot = 3.05 + idx * 0.96;
             a.actor.root.position.set(lineX, 0, zSlot);
             a.actor.root.rotation.y = faceCamYaw;
             animatePitchActor(a.actor, isWalking ? 'RUN' : 'IDLE', walkSpd, 0, false, dt, timeSec);
