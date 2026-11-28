@@ -157,6 +157,22 @@ export const HISTORICAL_EXTRA_CLUBS: Record<string, HistoricalExtraClubMeta> = {
     secondaryColor: '#F8FAFC',
     crestUrl: 'https://a.espncdn.com/i/teamlogos/soccer/500/6271.png',
   },
+  hist_paysandu: {
+    id: 'hist_paysandu',
+    name: 'Paysandu',
+    shortName: 'PAY',
+    primaryColor: '#38BDF8',
+    secondaryColor: '#F8FAFC',
+    crestUrl: 'https://a.espncdn.com/i/teamlogos/soccer/500/10359.png',
+  },
+  hist_godoy_cruz: {
+    id: 'hist_godoy_cruz',
+    name: 'Godoy Cruz',
+    shortName: 'GOD',
+    primaryColor: '#1D4ED8',
+    secondaryColor: '#F8FAFC',
+    crestUrl: 'https://a.espncdn.com/i/teamlogos/soccer/500/7766.png',
+  },
   hist_urss: {
     id: 'hist_urss',
     name: 'União Soviética',
@@ -188,9 +204,10 @@ export const HISTORICAL_CONTINENTAL_CHAMPIONS: Record<ContinentalCupId, Historic
     [2014, 'san_lorenzo_18'], [2015, 'river_plate_16'], [2016, 'hist_atletico_nacional'], [2017, 'gremio_6273'],
     [2018, 'river_plate_16'], [2019, 'flamengo_819'], [2020, 'palmeiras_2029'], [2021, 'palmeiras_2029'],
     [2022, 'flamengo_819'], [2023, 'fluminense_3445'], [2024, 'botafogo_6086'], [2025, 'flamengo_819'],
+    [2026, 'palmeiras_2029'],
   ],
 
-  // ==================== CONMEBOL SUL-AMERICANA (2002–2025) ====================
+  // ==================== CONMEBOL SUL-AMERICANA (2002–2026) ====================
   SUL_AMERICANA: [
     [2002, 'san_lorenzo_18'], [2003, 'hist_cienciano'], [2004, 'boca_juniors_5'], [2005, 'boca_juniors_5'],
     [2006, 'hist_pachuca'], [2007, 'hist_arsenal_sarandi'], [2008, 'internacional_1936'], [2009, 'liga_de_quito_4816'],
@@ -198,10 +215,10 @@ export const HISTORICAL_CONTINENTAL_CHAMPIONS: Record<ContinentalCupId, Historic
     [2014, 'river_plate_16'], [2015, 'independiente_santa_fe_5488'], [2016, 'chapecoense_9318'],
     [2017, 'independiente_11'], [2018, 'athletico_pr_3458'], [2019, 'independiente_del_valle_17086'],
     [2020, 'defensa_y_justicia_8950'], [2021, 'athletico_pr_3458'], [2022, 'independiente_del_valle_17086'],
-    [2023, 'liga_de_quito_4816'], [2024, 'racing_club_15'], [2025, 'lanus_12'],
+    [2023, 'liga_de_quito_4816'], [2024, 'racing_club_15'], [2025, 'lanus_12'], [2026, 'boca_juniors_5'],
   ],
 
-  // ==================== UEFA CHAMPIONS LEAGUE (1956–2025) ====================
+  // ==================== UEFA CHAMPIONS LEAGUE (1956–2026) ====================
   CHAMPIONS_LEAGUE: [
     [1956, 'real_madrid_86'], [1957, 'real_madrid_86'], [1958, 'real_madrid_86'], [1959, 'real_madrid_86'],
     [1960, 'real_madrid_86'], [1961, 'benfica_1929'], [1962, 'benfica_1929'], [1963, 'ac_milan_103'],
@@ -221,9 +238,10 @@ export const HISTORICAL_CONTINENTAL_CHAMPIONS: Record<ContinentalCupId, Historic
     [2014, 'real_madrid_86'], [2015, 'barcelona_83'], [2016, 'real_madrid_86'], [2017, 'real_madrid_86'],
     [2018, 'real_madrid_86'], [2019, 'liverpool_364'], [2020, 'bayern_munich_132'], [2021, 'chelsea_363'],
     [2022, 'real_madrid_86'], [2023, 'manchester_city_382'], [2024, 'real_madrid_86'], [2025, 'paris_saint_germain_160'],
+    [2026, 'paris_saint_germain_160'],
   ],
 
-  // ==================== UEFA EUROPA LEAGUE / COPA DA UEFA (1972–2025) ====================
+  // ==================== UEFA EUROPA LEAGUE / COPA DA UEFA (1972–2026) ====================
   EUROPA_LEAGUE: [
     [1972, 'tottenham_hotspur_367'], [1973, 'liverpool_364'], [1974, 'feyenoord_rotterdam_142'],
     [1975, 'borussia_monchengladbach_268'], [1976, 'liverpool_364'], [1977, 'juventus_111'],
@@ -240,21 +258,21 @@ export const HISTORICAL_CONTINENTAL_CHAMPIONS: Record<ContinentalCupId, Historic
     [2013, 'chelsea_363'], [2014, 'sevilla_243'], [2015, 'sevilla_243'], [2016, 'sevilla_243'],
     [2017, 'manchester_united_360'], [2018, 'atletico_madrid_1068'], [2019, 'chelsea_363'],
     [2020, 'sevilla_243'], [2021, 'villarreal_102'], [2022, 'eintracht_frankfurt_125'],
-    [2023, 'sevilla_243'], [2024, 'atalanta_105'], [2025, 'tottenham_hotspur_367'],
+    [2023, 'sevilla_243'], [2024, 'atalanta_105'], [2025, 'tottenham_hotspur_367'], [2026, 'aston_villa_362'],
   ],
 };
 
 export const HISTORICAL_INTERNATIONAL_CHAMPIONS: Partial<
   Record<InternationalCompId, HistoricalWinnerTuple[]>
 > = {
-  // ==================== COPA DO MUNDO FIFA (1930–2022) ====================
+  // ==================== COPA DO MUNDO FIFA (1930–2026) ====================
   WORLD_CUP: [
     [1930, 'nt_uru'], [1934, 'nt_ita'], [1938, 'nt_ita'], [1950, 'nt_uru'],
     [1954, 'nt_ger'], [1958, 'nt_bra'], [1962, 'nt_bra'], [1966, 'nt_eng'],
     [1970, 'nt_bra'], [1974, 'nt_ger'], [1978, 'nt_arg'], [1982, 'nt_ita'],
     [1986, 'nt_arg'], [1990, 'nt_ger'], [1994, 'nt_bra'], [1998, 'nt_fra'],
     [2002, 'nt_bra'], [2006, 'nt_ita'], [2010, 'nt_esp'], [2014, 'nt_ger'],
-    [2018, 'nt_fra'], [2022, 'nt_arg'],
+    [2018, 'nt_fra'], [2022, 'nt_arg'], [2026, 'nt_esp'],
   ],
 
   // ==================== CONMEBOL COPA AMÉRICA (1959–2024) ====================

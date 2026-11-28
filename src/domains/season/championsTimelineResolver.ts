@@ -175,6 +175,8 @@ export function buildCompetitionChampionsTimeline(params: {
     }
 
     if (winnerId) {
+      // A Temporada 2026/27 (iniciada no 2º semestre de 2026) coroa os campeões de 2027 (rec.season + 1)!
+      const crownedYear = rec.season + 1;
       const meta = resolveClubDisplayMeta(winnerId);
       const userSet = userClubsBySeason.get(rec.season);
       const wonByUser =
@@ -184,8 +186,8 @@ export function buildCompetitionChampionsTimeline(params: {
           (t) => t.season === rec.season && t.clubId === winnerId,
         );
 
-      editionsMap.set(rec.season, {
-        year: rec.season,
+      editionsMap.set(crownedYear, {
+        year: crownedYear,
         ...meta,
         isCareerEdition: true,
         wonByUser,
@@ -197,7 +199,7 @@ export function buildCompetitionChampionsTimeline(params: {
   if (!isLeague && !isContinental && worldSeason.international?.pastChampions) {
     for (const ic of worldSeason.international.pastChampions) {
       if (ic.compId === competitionId && ic.championTeamId) {
-        const yr = ic.editionYear ?? ic.season;
+        const yr = ic.editionYear ?? ic.season + 1;
         const meta = resolveClubDisplayMeta(ic.championTeamId);
         const wonByUser =
           ic.championTeamId === userNationalTeamId &&
@@ -215,7 +217,7 @@ export function buildCompetitionChampionsTimeline(params: {
   // 2. Temporada ATUAL em andamento: se o campeão já foi coroado em campo antes da virada do ano!
   const currYear = worldSeason.seasonYear;
   let liveWinnerId: string | null = null;
-  let liveEditionYear = currYear;
+  let liveEditionYear = currYear + 1;
 
   if (isLeague) {
     liveWinnerId = getMathematicallyClinchedLeagueChampion(
@@ -238,7 +240,7 @@ export function buildCompetitionChampionsTimeline(params: {
               : null;
     if (activeCup?.championTeamId) {
       liveWinnerId = activeCup.championTeamId;
-      liveEditionYear = activeCup.editionYear ?? currYear;
+      liveEditionYear = activeCup.editionYear ?? currYear + 1;
     }
   }
 
