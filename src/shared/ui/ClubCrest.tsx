@@ -6,6 +6,7 @@ interface ClubCrestProps {
   shortName?: string;
   primaryColor?: string;
   secondaryColor?: string;
+  crestUrlOverride?: string;
   pattern?: 'stripes' | 'hoops' | 'halves' | 'diagonal' | 'solid';
   size?: 'sm' | 'md' | 'lg' | 'xl';
 }
@@ -22,11 +23,12 @@ export const ClubCrest: React.FC<ClubCrestProps> = ({
   shortName,
   primaryColor,
   secondaryColor,
+  crestUrlOverride,
   size = 'md',
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
   const club = hasClubId(clubId) ? getClubById(clubId) : null;
-  const crestUrl = club?.crestUrl ?? '';
+  const crestUrl = crestUrlOverride ?? club?.crestUrl ?? '';
   const abbr = (shortName ?? club?.shortName ?? 'CLB').slice(0, 3).toUpperCase();
   const c1 = primaryColor ?? club?.primaryColor ?? '#1A1C22';
   const c2 = secondaryColor ?? club?.secondaryColor ?? '#C8A45D';

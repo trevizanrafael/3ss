@@ -19,10 +19,12 @@ const WEEKDAY_HEADERS = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB', 'DOM'] as co
 
 interface MonthlyCalendarViewProps {
   onBackToCompetitions: () => void;
+  onOpenChampions?: () => void;
 }
 
 export const MonthlyCalendarView: React.FC<MonthlyCalendarViewProps> = ({
   onBackToCompetitions,
+  onOpenChampions,
 }) => {
   const { player, contract, calendar, worldSeason, periodStats, currentSeasonStints } =
     useCareerStore();
@@ -138,15 +140,34 @@ export const MonthlyCalendarView: React.FC<MonthlyCalendarViewProps> = ({
             </span>
           </div>
 
-          <button
-            type="button"
-            data-focusable="true"
-            onClick={onBackToCompetitions}
-            className="px-4 py-1.5 bg-[#F5F5F7] text-[#0B0B0D] font-condensed uppercase font-extrabold text-xs tracking-widest inline-flex items-center gap-2 cursor-pointer"
-          >
-            <GamepadBadge action="ALT_Y" darkText />
-            <span>VER TABELAS & COMPETIÇÕES</span>
-          </button>
+          <div className="flex items-center gap-1.5">
+            <GamepadBadge action="ALT_Y" />
+            <button
+              type="button"
+              data-focusable="true"
+              onClick={onBackToCompetitions}
+              className="px-3 py-1.5 bg-[#0E1015] hover:text-[#F5F5F7] border border-[#242730] text-[#9498A3] font-condensed uppercase font-extrabold text-xs tracking-wider cursor-pointer"
+            >
+              CAMPEONATO
+            </button>
+            <button
+              type="button"
+              data-focusable="true"
+              className="px-3 py-1.5 bg-[#38BDF8] border border-[#38BDF8] text-[#090A0D] font-condensed uppercase font-extrabold text-xs tracking-wider cursor-pointer"
+            >
+              CALENDÁRIO
+            </button>
+            {onOpenChampions && (
+              <button
+                type="button"
+                data-focusable="true"
+                onClick={onOpenChampions}
+                className="px-3 py-1.5 bg-[#1A170B] hover:bg-[#26210E] border border-[#FACC15]/80 text-[#FACC15] font-condensed uppercase font-extrabold text-xs tracking-wider cursor-pointer"
+              >
+                CAMPEÕES
+              </button>
+            )}
+          </div>
         </div>
       </div>
 

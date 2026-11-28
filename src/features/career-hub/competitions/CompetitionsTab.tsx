@@ -16,6 +16,7 @@ import { CountryFlag } from '../../../shared/ui/CountryFlag';
 import { useCareerStore } from '../../../state/useCareerStore';
 import { useNavigationStore } from '../../../state/useNavigationStore';
 import { ClubSquadInspector } from './ClubSquadInspector';
+import { ChampionsGalleryView, SeasonViewScope } from './ChampionsGalleryView';
 import { CompetitionStatsView } from './CompetitionStatsView';
 import { ContinentalBracketView } from './ContinentalBracketView';
 import { InternationalCupBracketView } from './InternationalCupBracketView';
@@ -63,7 +64,7 @@ export const CompetitionsTab: React.FC = () => {
         ? 'SUL_LIGAS'
         : 'EURO_LIGAS';
 
-  const [viewScope, setViewScope] = useState<'COMPETITIONS' | 'CALENDAR'>('COMPETITIONS');
+  const [viewScope, setViewScope] = useState<SeasonViewScope>('COMPETITIONS');
   const [mode, setMode] = useState<CompMode>(initialMode);
   const [topSubTab, setTopSubTab] = useState<'STANDINGS' | 'STATS'>('STANDINGS');
   const [leagueId, setLeagueId] = useState<LeagueId>(playerLeagueId);
@@ -205,19 +206,33 @@ export const CompetitionsTab: React.FC = () => {
 
   return (
     <div className="h-full flex flex-col gap-5 min-h-0">
-      {/* Botão Y alterna entre Competições da Temporada e o Calendário Mensal Completo! */}
+      {/* Botão Y alterna entre Campeonato -> Calendário -> Campeões! */}
       <button
         type="button"
         data-pad-y="true"
         data-nav-ignore="true"
         className="hidden"
         onClick={() =>
-          setViewScope((prev) => (prev === 'COMPETITIONS' ? 'CALENDAR' : 'COMPETITIONS'))
+          setViewScope((prev) =>
+            prev === 'COMPETITIONS'
+              ? 'CALENDAR'
+              : prev === 'CALENDAR'
+                ? 'CHAMPIONS'
+                : 'COMPETITIONS',
+          )
         }
       />
 
       {viewScope === 'CALENDAR' ? (
-        <MonthlyCalendarView onBackToCompetitions={() => setViewScope('COMPETITIONS')} />
+        <MonthlyCalendarView
+          onBackToCompetitions={() => setViewScope('COMPETITIONS')}
+          onOpenChampions={() => setViewScope('CHAMPIONS')}
+        />
+      ) : viewScope === 'CHAMPIONS' ? (
+        <ChampionsGalleryView
+          initialCompetitionId={activeCompId}
+          onChangeScope={setViewScope}
+        />
       ) : (
         <>
           <button type="button" data-pad-lt="true" data-nav-ignore="true" className="hidden" onClick={() => cycleSubCompetition(-1)} />
@@ -381,10 +396,19 @@ export const CompetitionsTab: React.FC = () => {
             type="button"
             data-focusable="true"
             onClick={() => setViewScope('CALENDAR')}
-            className="h-9 px-3 bg-[#121824] hover:bg-[#1B2436] border border-[#38BDF8]/70 text-[#38BDF8] font-condensed uppercase font-extrabold text-xs tracking-wider inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+            className="h-9 px-2.5 bg-[#121824] hover:bg-[#1B2436] border border-[#38BDF8]/70 text-[#38BDF8] font-condensed uppercase font-extrabold text-xs tracking-wider inline-flex items-center gap-1.5 cursor-pointer shrink-0"
           >
             <GamepadBadge action="ALT_Y" />
             <span>CALENDÁRIO</span>
+          </button>
+
+          <button
+            type="button"
+            data-focusable="true"
+            onClick={() => setViewScope('CHAMPIONS')}
+            className="h-9 px-2.5 bg-[#1A170B] hover:bg-[#26210E] border border-[#FACC15]/80 text-[#FACC15] font-condensed uppercase font-extrabold text-xs tracking-wider inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+          >
+            <span>CAMPEÕES</span>
           </button>
         </div>
       </div>

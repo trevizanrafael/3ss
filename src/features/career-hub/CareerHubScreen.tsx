@@ -132,7 +132,7 @@ export const CareerHubScreen: React.FC = () => {
               <GamepadBadge action="LT" label="TORNEIO / MÊS" />
               <GamepadBadge action="RT" />
               <GamepadBadge action="ALT_X" label="TABELA / STATS" />
-              <GamepadBadge action="ALT_Y" label="CALENDÁRIO MENSAL" />
+              <GamepadBadge action="ALT_Y" label="CALENDÁRIO / CAMPEÕES" />
               <GamepadBadge action="RS" label="ROLAR" />
             </>
           )}

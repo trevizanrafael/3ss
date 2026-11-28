@@ -100,6 +100,12 @@ export interface SeasonHistoryRecord {
   internationalCupLabel?: string;
   goals: number;
   assists: number;
+  /** Rastreamento completo de todos os campeões do mundo naquela temporada */
+  allLeagueChampions?: Partial<Record<LeagueId, string>>;
+  allContinentalChampions?: Partial<Record<ContinentalCupId, string | null>>;
+  allInternationalChampions?: Partial<
+    Record<'WORLD_CUP' | 'COPA_AMERICA' | 'EURO_CUP' | 'NATIONS_LEAGUE', string | null>
+  >;
 }
 
 export interface WorldSeasonState {

@@ -274,6 +274,28 @@ export function rolloverSeasonWithPromotionAndQualification(
   const pSorted = sortStandings(world.leagues[playerLeagueId].standings);
   const playerPos = Math.max(1, pSorted.findIndex((r) => r.clubId === playerClubId) + 1);
 
+  const allLeagueChampions: Partial<Record<LeagueId, string>> = {};
+  for (const lgId of PLAYABLE_LEAGUE_IDS) {
+    const topClub = sortStandings(world.leagues[lgId].standings)[0]?.clubId;
+    if (topClub) {
+      allLeagueChampions[lgId] = topClub;
+    }
+  }
+
+  const allContinentalChampions: Partial<Record<ContinentalCupId, string | null>> = {
+    CHAMPIONS_LEAGUE: world.continentals.CHAMPIONS_LEAGUE.championClubId,
+    EUROPA_LEAGUE: world.continentals.EUROPA_LEAGUE.championClubId,
+    LIBERTADORES: world.continentals.LIBERTADORES.championClubId,
+    SUL_AMERICANA: world.continentals.SUL_AMERICANA.championClubId,
+  };
+
+  const allInternationalChampions = {
+    WORLD_CUP: world.international?.worldCup?.championTeamId ?? null,
+    COPA_AMERICA: world.international?.copaAmerica?.championTeamId ?? null,
+    EURO_CUP: world.international?.euroCup?.championTeamId ?? null,
+    NATIONS_LEAGUE: world.international?.nationsLeague?.championTeamId ?? null,
+  };
+
   const historyEntry = {
     season: world.seasonYear,
     playerClubId,
@@ -294,6 +316,9 @@ export function rolloverSeasonWithPromotionAndQualification(
           : undefined,
     goals: playerSeasonGoals,
     assists: playerSeasonAssists,
+    allLeagueChampions,
+    allContinentalChampions,
+    allInternationalChampions,
   };
 
   const qualifiedNextYear = qualifyContinentalClubs(world.leagues);
