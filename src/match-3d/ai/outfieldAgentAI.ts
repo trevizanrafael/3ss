@@ -505,9 +505,16 @@ export function stepOutfieldAgentsTeam(
 
     const distToBall = Math.hypot(ball.pos.x - ag.pos.x, ball.pos.z - ag.pos.z);
 
+    // Proteção FIFA de Reposição do Goleiro / Tiro de Meta:
+    // Nenhum adversário pode bloquear ou interceptar a saída do goleiro dentro dos primeiros 22m!
+    const isProtectedGkDistribution =
+      (ball.lastTouchBy === 'HOME_GK' && ag.teamSide === 'AWAY' && ball.pos.z > PITCH.HALF_L - 22.0) ||
+      (ball.lastTouchBy === 'AWAY_GK' && ag.teamSide === 'HOME' && ball.pos.z < -PITCH.HALF_L + 22.0);
+
     // 0. Bloqueio Físico de Chutes na Zaga (impede que chutes atravessem marcadores plantados na frente!)
     const ballHorizSpd = Math.hypot(ball.vel.x, ball.vel.z);
     if (
+      !isProtectedGkDistribution &&
       ball.ownerId === null &&
       ball.lastTouchTeam !== null &&
       ball.lastTouchTeam !== ag.teamSide &&
@@ -547,6 +554,7 @@ export function stepOutfieldAgentsTeam(
 
     // 1. Domínio de bola solta / interceptação
     const canClaimLoose =
+      !isProtectedGkDistribution &&
       ball.ownerId === null &&
       ball.touchCooldown <= 0 &&
       distToBall < 1.25 &&

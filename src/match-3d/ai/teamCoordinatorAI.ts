@@ -264,7 +264,16 @@ export function stepTeamTacticalCoordinator(
   coord.fetcherId = null;
 
   // 4. BOLA SOLTA / PASSE EM CURSO -> Designa APENAS 1 buscador por time pelo menor TTI!
-  if (ball.ownerId === null) {
+  // (Se a bola acabou de sair da mão/tiro de meta do goleiro rival ainda dentro da área, NÃO invade pra abafar!)
+  const inProtectedOppGkRelease =
+    (coord.teamSide === 'HOME' &&
+      ball.lastTouchBy === 'AWAY_GK' &&
+      ball.pos.z < -PITCH.HALF_L + 22.0) ||
+    (coord.teamSide === 'AWAY' &&
+      ball.lastTouchBy === 'HOME_GK' &&
+      ball.pos.z > PITCH.HALF_L - 22.0);
+
+  if (ball.ownerId === null && !inProtectedOppGkRelease) {
     let bestId: string | null = null;
     let bestScore = Infinity;
     let bestPoint = new THREE.Vector3(ball.pos.x, 0, ball.pos.z);
@@ -530,6 +539,33 @@ export function stepTeamTacticalCoordinator(
     // - Todos os demais mantêm o Bloco Zonal + Balanço + Linha de Impedimento (ZERO correria em bando!)
     coord.depthRunnerId = null;
     coord.depthRunTimer = 0;
+
+    // Quando o goleiro adversário está com a bola nas mãos, NINGUÉM vai pra cima dele:
+    // todo o time recua p/ fora da grande área (> 21.5m) dando espaço real de reposição estilo FIFA!
+    const oppGkHoldingInHands =
+      (coord.teamSide === 'HOME' && ball.ownerId === 'AWAY_GK') ||
+      (coord.teamSide === 'AWAY' && ball.ownerId === 'HOME_GK');
+
+    if (oppGkHoldingInHands) {
+      coord.firstDefenderId = null;
+      coord.secondDefenderId = null;
+      const maxAttackZ = (PITCH.HALF_L - 22.0) * coord.attackDir;
+      for (const tm of teammates) {
+        if (tm.isUser) continue;
+        const anc = baseAnchors.get(tm.id)!.clone();
+        if (coord.attackDir === -1) {
+          anc.z = Math.max(anc.z, maxAttackZ);
+        } else {
+          anc.z = Math.min(anc.z, maxAttackZ);
+        }
+        coord.directives.set(tm.id, {
+          duty: 'ZONAL_ANCHOR',
+          targetPos: anc,
+          urgency01: 0.85,
+        });
+      }
+      return;
+    }
 
     const ballCarrierOpp = opponents.find((o) => o.id === ball.ownerId);
     const threatPos = ballCarrierOpp ? ballCarrierOpp.pos : ball.pos;

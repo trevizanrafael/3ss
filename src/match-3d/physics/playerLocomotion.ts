@@ -296,6 +296,12 @@ export function stepPlayerAndBallControl(
   pState.pos.x = Math.max(-PITCH.HALF_W - 1.5, Math.min(PITCH.HALF_W + 1.5, pState.pos.x));
   pState.pos.z = Math.max(-PITCH.HALF_L - 1.5, Math.min(PITCH.HALF_L + 1.5, pState.pos.z));
 
+  // Regra FIFA: enquanto o goleiro rival segura a bola nas mãos, você deve dar espaço fora da grande área!
+  if (ball.ownerId === 'AWAY_GK' && pState.pos.z < -PITCH.HALF_L + 18.5) {
+    pState.pos.z = Math.min(-PITCH.HALF_L + 18.5, pState.pos.z + 9.5 * dt);
+    if (pState.vel.z < 0) pState.vel.z = 0;
+  }
+
   const enduranceFactor = 1.25 - (attrs.stamina / 99) * 0.55;
   if (canSprint && wishMag > 0.2) {
     pState.stamina = Math.max(0, pState.stamina - 7.2 * enduranceFactor * dt);
@@ -343,7 +349,11 @@ export function stepPlayerAndBallControl(
       : 0.98 + attrCurve01(attrs.ballControl) * 0.42;
   const maxTrapHeight = isIncomingFriendlyPass ? 2.05 : 1.6;
 
+  const isProtectedAwayGkKick =
+    ball.lastTouchBy === 'AWAY_GK' && ball.pos.z < -PITCH.HALF_L + 22.0;
+
   if (
+    !isProtectedAwayGkKick &&
     ball.ownerId === null &&
     ball.touchCooldown <= 0 &&
     distToBall < controlRadius &&

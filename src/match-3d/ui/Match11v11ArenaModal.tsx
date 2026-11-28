@@ -1288,13 +1288,12 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
           });
 
           stadium.ballMesh.position.set(PITCH.HALF_W - 2.0, 0.95, 0);
-          stadium.updateDynamicElements(timeSec, 0, ball.netHitPoint, true, false);
 
           if (introElapsed < 2.3) {
             // Tomada 1: Voo panorâmico aéreo revelando a arquitetura do estádio e a torcida!
             const t1 = introElapsed / 2.3;
-            camera.position.set(45 - t1 * 9, 31 - t1 * 10, -28 + t1 * 18);
-            camera.lookAt(0, 3.5 - t1 * 1.5, 0);
+            camera.position.set(36 - t1 * 6, 26 - t1 * 8, -24 + t1 * 16);
+            camera.lookAt(0, 3.0 - t1 * 1.2, 0);
           } else {
             // Tomada 2: Travelling baixo de TV passando pelos atletas perfilados e pelo seu craque!
             const t2 = Math.min(1, (introElapsed - 2.3) / 2.3);
@@ -1302,6 +1301,7 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
             camera.position.set(lineX + 6.4, 1.85, panZ);
             camera.lookAt(lineX, 1.35, panZ - 1.2);
           }
+          stadium.updateDynamicElements(timeSec, 0, ball.netHitPoint, true, false, camera.position);
 
           renderer.render(scene, camera);
           hudSyncAcc += dt;
@@ -1362,6 +1362,7 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
             frame.netHitPoint,
             activeReplay.replayKind === 'GOAL' && prog01 > 0.72,
             false,
+            camera.position,
           );
 
           if (activeReplay.cursor >= activeReplay.frames.length + 12) {
@@ -1990,6 +1991,21 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
           awayGk.pos,
           dt,
         );
+        // No Tiro de Meta, todos os adversários devem permanecer fora da grande área (> 20.5m)!
+        if (activeSetPiece.kind === 'GOAL_KICK') {
+          if (activeSetPiece.team === 'AWAY' && pState.pos.z < -PITCH.HALF_L + 20.5) {
+            pState.pos.z = -PITCH.HALF_L + 20.5;
+            if (pState.vel.z < 0) pState.vel.z = 0;
+          }
+          if (activeSetPiece.team === 'HOME') {
+            awayAgents.forEach((a) => {
+              if (a.pos.z > PITCH.HALF_L - 20.5) {
+                a.pos.z = PITCH.HALF_L - 20.5;
+                a.vel.set(0, 0, 0);
+              }
+            });
+          }
+        }
         if (inp.passJustPressed) {
           userQueuedCall = 'PASS';
           if (activeSetPiece.team === 'HOME') activeSetPiece.timer = Math.min(activeSetPiece.timer, 0.05);
@@ -2153,15 +2169,32 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
           mates: TacticalParticipantSnapshot[],
           opps: TacticalParticipantSnapshot[],
           fallbackZ: number,
-        ): THREE.Vector3 => {
-          for (const m of mates) {
-            const d = Math.hypot(m.pos.x - gkPos.x, m.pos.z - gkPos.z);
-            if (d < 9 || d > 32) continue;
-            if (evaluatePassLaneSafety01(gkPos.x, gkPos.z, m.pos.x, m.pos.z, 23, opps) >= 0.72) {
-              return m.pos;
+        ): { pos: THREE.Vector3; isShortSafe: boolean } => {
+          let closestOppToGk = 99;
+          for (const o of opps) {
+            closestOppToGk = Math.min(closestOppToGk, Math.hypot(o.pos.x - gkPos.x, o.pos.z - gkPos.z));
+          }
+          // Só permite passe rasteiro curto se não houver NENHUM rival pressionando a saída (< 16m)!
+          if (closestOppToGk >= 16.0) {
+            for (const m of mates) {
+              const d = Math.hypot(m.pos.x - gkPos.x, m.pos.z - gkPos.z);
+              if (d < 10 || d > 28) continue;
+              let mateSpace = 99;
+              for (const o of opps) {
+                mateSpace = Math.min(mateSpace, Math.hypot(o.pos.x - m.pos.x, o.pos.z - m.pos.z));
+              }
+              if (
+                mateSpace >= 8.0 &&
+                evaluatePassLaneSafety01(gkPos.x, gkPos.z, m.pos.x, m.pos.z, 24, opps) >= 0.86
+              ) {
+                return { pos: m.pos, isShortSafe: true };
+              }
             }
           }
-          return new THREE.Vector3((Math.random() - 0.5) * 16, 0, fallbackZ);
+          return {
+            pos: new THREE.Vector3((Math.random() - 0.5) * 18, 0, fallbackZ),
+            isShortSafe: false,
+          };
         };
 
         const gkSkillAway = Math.max(0.54, Math.min(0.86, (rivalClub.squadAvgOvr - 48) / 38));
@@ -2176,15 +2209,17 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
           lastLiveBallSpeed = 0;
         }
 
+        const awayOutlet = pickSafeGkOutlet(awayGk.pos, awaySnapshots, homeSnapshots, -4);
         const awaySave = stepGoalkeeperAI(
           awayGk,
           ball,
-          pickSafeGkOutlet(awayGk.pos, awaySnapshots, homeSnapshots, -6),
+          awayOutlet.pos,
           userStep.triggeredFakeShotDirX,
           gkSkillAway,
           dt,
           timeSec,
           'MATCH_VS_USER',
+          awayOutlet.isShortSafe,
         );
         if (awaySave.madeSave) {
           awaySaves += 1;
@@ -2195,15 +2230,17 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
           }
         }
 
+        const homeOutlet = pickSafeGkOutlet(homeGk.pos, homeSnapshots, awaySnapshots, 4);
         const homeSave = stepGoalkeeperAI(
           homeGk,
           ball,
-          pickSafeGkOutlet(homeGk.pos, homeSnapshots, awaySnapshots, 6),
+          homeOutlet.pos,
           null,
           gkSkillHome,
           dt,
           timeSec,
           'MATCH_VS_AI',
+          homeOutlet.isShortSafe,
         );
         if (homeSave.madeSave) {
           homeSaves += 1;
@@ -2473,14 +2510,6 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
         );
       }
 
-      stadium.updateDynamicElements(
-        timeSec,
-        ball.netRipple,
-        ball.netHitPoint,
-        celebrationTimer > 0 && ball.enteredGoalSide === 'NORTH',
-        false,
-      );
-
       const targetCamPos = new THREE.Vector3();
       const targetLook = new THREE.Vector3();
 
@@ -2500,9 +2529,9 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
         const camDist = 8.4 + camPitch * 2.6;
         const camHeight = 3.55 + camPitch * 4.6;
         targetCamPos.set(
-          pState.pos.x - camForwardX * camDist,
+          Math.max(-PITCH.HALF_W - 4.1, Math.min(PITCH.HALF_W + 4.1, pState.pos.x - camForwardX * camDist)),
           pState.pos.y + camHeight,
-          pState.pos.z - camForwardZ * camDist,
+          Math.max(-PITCH.HALF_L - 4.1, Math.min(PITCH.HALF_L + 4.1, pState.pos.z - camForwardZ * camDist)),
         );
         targetLook.set(
           pState.pos.x + camForwardX * 9.5,
@@ -2515,9 +2544,9 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
         const camDist = 5.6 + camPitch * 2.2;
         const camHeight = 1.7 + camPitch * 4.1;
         targetCamPos.set(
-          pState.pos.x - camForwardX * camDist,
+          Math.max(-PITCH.HALF_W - 4.0, Math.min(PITCH.HALF_W + 4.0, pState.pos.x - camForwardX * camDist)),
           pState.pos.y + camHeight,
-          pState.pos.z - camForwardZ * camDist,
+          Math.max(-PITCH.HALF_L - 4.0, Math.min(PITCH.HALF_L + 4.0, pState.pos.z - camForwardZ * camDist)),
         );
         targetLook.set(
           pState.pos.x + camForwardX * 6.5,
@@ -2530,6 +2559,15 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
       smoothCamLook.lerp(targetLook, Math.min(1, 12.5 * dt));
       camera.position.copy(smoothCamPos);
       camera.lookAt(smoothCamLook);
+
+      stadium.updateDynamicElements(
+        timeSec,
+        ball.netRipple,
+        ball.netHitPoint,
+        celebrationTimer > 0 && ball.enteredGoalSide === 'NORTH',
+        false,
+        camera.position,
+      );
 
       renderer.render(scene, camera);
 

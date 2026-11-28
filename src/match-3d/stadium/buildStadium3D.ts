@@ -28,6 +28,7 @@ export interface Stadium3DHandles {
     netHitPoint: THREE.Vector3,
     celebrating: boolean,
     showCornerTargets: boolean,
+    cameraPos?: THREE.Vector3,
   ) => void;
   dispose: () => void;
 }
@@ -649,6 +650,7 @@ export function buildStadium3D(
 
   // DETALHES ESPECÍFICOS POR ARQUITETURA:
   const flareMeshes: THREE.Mesh[] = [];
+  const ribbonMeshes: THREE.Mesh[] = [];
 
   if (preset === 'COMPACT_LOWER') {
     // Alambrado de proteção atrás dos gols estilo Série B / Interior!
@@ -696,6 +698,7 @@ export function buildStadium3D(
       rib.position.set(rx, 7.6, PITCH.HALF_L + 12.2);
       rib.rotation.x = 0.72;
       root.add(rib);
+      ribbonMeshes.push(rib);
     }
 
     if (intensity01 >= 0.84) {
@@ -740,7 +743,8 @@ export function buildStadium3D(
       root.add(lightStrip);
     }
 
-    for (const sx of [-1, 1]) {
+    // Cobertura apenas no lado Oeste (-X, de frente pra câmera TV!) + Norte/Sul p/ NUNCA obstruir a câmera lateral +X!
+    for (const sx of [-1]) {
       const roof = new THREE.Mesh(ewRoofGeo, roofMat);
       roof.position.set(sx * (PITCH.HALF_W + outerOffset - canopyDepth * 0.42), topY, 0);
       root.add(roof);
@@ -822,12 +826,15 @@ export function buildStadium3D(
 
   let lastCelebrationState = false;
 
+  let hadCameraCulledFans = false;
+
   const updateDynamicElements = (
     timeSec: number,
     netRipple: number,
     netHitPoint: THREE.Vector3,
     celebrating: boolean,
     showCornerTargets: boolean,
+    cameraPos?: THREE.Vector3,
   ) => {
     targetRingLeft.visible = showCornerTargets;
     targetRingRight.visible = showCornerTargets;
@@ -841,6 +848,13 @@ export function buildStadium3D(
       flareMeshes.forEach((fl, i) => {
         const pulse = 1 + Math.sin(timeSec * 6.5 + i * 2.1) * 0.28;
         fl.scale.setScalar(pulse);
+      });
+    }
+
+    if (ribbonMeshes.length > 0 && cameraPos) {
+      ribbonMeshes.forEach((rb) => {
+        const dCam = rb.position.distanceTo(cameraPos);
+        rb.visible = dCam > 14.0;
       });
     }
 
@@ -870,18 +884,41 @@ export function buildStadium3D(
       }
     }
 
-    // Em grandes finais/caldeirões a torcida pulsa sutilmente mesmo com bola rolando, e explode no gol!
+    // Oculta automaticamente qualquer torcedor próximo à lente da câmera (< 11m) p/ NUNCA tampar a visão!
+    const camNearStands =
+      Boolean(cameraPos) &&
+      (Math.abs(cameraPos!.x) > PITCH.HALF_W - 2.0 || Math.abs(cameraPos!.z) > PITCH.HALF_L - 2.0);
     const idleBounceAmp = celebrating ? 0.38 : intensity01 > 0.85 ? 0.07 : 0;
-    if (idleBounceAmp > 0 || lastCelebrationState) {
+
+    if (idleBounceAmp > 0 || lastCelebrationState || camNearStands || hadCameraCulledFans) {
       lastCelebrationState = idleBounceAmp > 0;
+      let culledNow = false;
       const freq = celebrating ? 9.2 : 4.2;
+
       fanPositions.forEach((fp, idx) => {
+        if (cameraPos) {
+          const dx = fp.x - cameraPos.x;
+          const dy = fp.baseY - cameraPos.y;
+          const dz = fp.z - cameraPos.z;
+          const horizSq = dx * dx + dz * dz;
+          if (horizSq + dy * dy < 121.0 || (horizSq < 64.0 && dy > -3.2)) {
+            dummy.position.set(fp.x, fp.baseY, fp.z);
+            dummy.scale.setScalar(0);
+            dummy.updateMatrix();
+            crowdInstanced.setMatrixAt(idx, dummy.matrix);
+            culledNow = true;
+            return;
+          }
+        }
         const jump = idleBounceAmp > 0 ? Math.abs(Math.sin(timeSec * freq + fp.phase)) * idleBounceAmp : 0;
         dummy.position.set(fp.x, fp.baseY + jump, fp.z);
+        dummy.scale.setScalar(1);
         dummy.lookAt(0, 0, 0);
         dummy.updateMatrix();
         crowdInstanced.setMatrixAt(idx, dummy.matrix);
       });
+
+      hadCameraCulledFans = culledNow;
       crowdInstanced.instanceMatrix.needsUpdate = true;
     }
   };

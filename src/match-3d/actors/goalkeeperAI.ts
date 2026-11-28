@@ -166,6 +166,7 @@ export function stepGoalkeeperAI(
   dt: number,
   timeSec: number,
   mode: GoalkeeperMatchMode = 'SANDBOX_1V1',
+  allowShortGroundPass = true,
 ): { madeSave: boolean; caughtFirmly: boolean } {
   let madeSave = false;
   let caughtFirmly = false;
@@ -198,19 +199,19 @@ export function stepGoalkeeperAI(
     gkLvz = 0;
   }
 
-  // 1. Quando o goleiro encaixou a bola: caminha até a pequena área e distribui com segurança!
+  // 1. Quando o goleiro encaixou a bola: aguarda os rivais saírem da área, avança até a marca de 6m e repõe limpo!
   if (ball.ownerId === gk.ownerTag) {
     gk.inSpreadStance = false;
     gk.trackingShotActive = false;
     gk.holdBallTimer -= dt;
     gk.diveDir = 0;
 
-    const walkOutSpd = gkLz < -PITCH.HALF_L + 4.2 ? 2.6 : 0;
-    gkLz = Math.min(-PITCH.HALF_L + 4.2, gkLz + walkOutSpd * dt);
+    const walkOutSpd = gkLz < -PITCH.HALF_L + 6.2 ? 3.2 : 0;
+    gkLz = Math.min(-PITCH.HALF_L + 6.2, gkLz + walkOutSpd * dt);
     gk.pos.z = m * gkLz;
     gk.vel.set(0, 0, m * walkOutSpd);
 
-    ball.pos.set(gk.pos.x, 1.08, gk.pos.z + m * 0.44);
+    ball.pos.set(gk.pos.x, 1.25, gk.pos.z + m * 0.48);
     ball.vel.set(0, 0, 0);
     ball.spin.set(0, 0, 0);
     ball.enteredGoalSide = null;
@@ -219,23 +220,26 @@ export function stepGoalkeeperAI(
       ball.ownerId = null;
       ball.lastTouchBy = gk.ownerTag;
       ball.lastTouchTeam = gk.teamSide;
-      ball.touchCooldown = 0.35;
+      ball.touchCooldown = 0.55;
 
       const dx = distributeTargetPos.x - gk.pos.x;
       const dz = distributeTargetPos.z - gk.pos.z;
-      const dist = Math.max(4, Math.hypot(dx, dz));
+      const dist = Math.max(6, Math.hypot(dx, dz));
       const dirX = dx / dist;
       const dirZ = dz / dist;
 
-      // Passe rasteiro firme se o companheiro estiver perto (< 26m), ou reposição aérea se longe!
-      if (dist < 26) {
-        const spd = Math.min(24, Math.max(14, Math.sqrt(2 * BALL_AERO.GRASS_FRICTION * dist + 85)));
-        ball.vel.set(dirX * spd, 0.25, dirZ * spd);
+      // Só sai rasteiro curto se estiver 100% livre sem atacantes por perto; senão dá chutão alto pro meio-campo!
+      if (allowShortGroundPass && dist < 26) {
+        ball.pos.y = PITCH.BALL_RADIUS + 0.05;
+        const spd = Math.min(25, Math.max(18, Math.sqrt(2 * BALL_AERO.GRASS_FRICTION * dist + 110)));
+        ball.vel.set(dirX * spd, 0.2, dirZ * spd);
       } else {
-        const horizSpd = Math.min(25, Math.max(17, dist * 0.68));
-        ball.vel.set(dirX * horizSpd, 5.8, dirZ * horizSpd);
+        ball.pos.y = 1.48;
+        const horizSpd = Math.min(26.5, Math.max(20.5, dist * 0.65));
+        ball.vel.set(dirX * horizSpd, 9.8, dirZ * horizSpd);
+        ball.spin.set(-2.6, 0, 0);
       }
-      playBallKickSfx(0.62);
+      playBallKickSfx(0.68);
     }
 
     gk.actor.root.position.copy(gk.pos);
@@ -466,7 +470,7 @@ export function stepGoalkeeperAI(
     ball.ownerId = gk.ownerTag;
     ball.lastTouchBy = gk.ownerTag;
     ball.lastTouchTeam = gk.teamSide;
-    gk.holdBallTimer = 0.95;
+    gk.holdBallTimer = 1.35;
   } else if (
     // 5. Defesa Contínua Anti-Tunelamento: avalia o cruzamento exato do segmento da bola no frame!
     ball.ownerId === null &&
@@ -536,41 +540,47 @@ export function stepGoalkeeperAI(
 
       let catchChance = 0;
       if (gk.recentSaveTimer > 0) {
-        catchChance = 0.92;
-      } else if (isVeryFar && shotSpeed < 27.0) {
-        catchChance = 0.78;
-      } else if (shotSpeed < 20.0 && gk.diveTimer <= 0 && !gk.inSpreadStance) {
-        catchChance = 0.8;
-      } else if (shotSpeed < 24.5 && dx < 0.45 && gk.diveTimer <= 0) {
-        catchChance = 0.45;
+        catchChance = 0.96;
+      } else if (isVeryFar && shotSpeed < 27.5) {
+        catchChance = 0.82;
+      } else if (shotSpeed < 21.5 && gk.diveTimer <= 0 && !gk.inSpreadStance) {
+        catchChance = 0.85;
+      } else if (shotSpeed < 25.5 && dx < 0.52 && gk.diveTimer <= 0) {
+        catchChance = 0.58;
       } else {
-        catchChance = 0.08;
+        catchChance = 0.14;
       }
 
-      gk.recentSaveTimer = 2.4;
+      gk.recentSaveTimer = 2.8;
 
       if (Math.random() < catchChance) {
         caughtFirmly = true;
         ball.ownerId = gk.ownerTag;
         ball.lastTouchBy = gk.ownerTag;
         ball.lastTouchTeam = gk.teamSide;
-        gk.holdBallTimer = 0.95;
+        gk.holdBallTimer = 1.35;
       } else {
+        // Espalma SEMPRE para a lateral/linha de fundo (NUNCA devolve no pé do atacante na frente do gol!)
         const pushSide =
-          Math.abs(ball.pos.x - gk.pos.x) > 0.18
-            ? ball.pos.x >= gk.pos.x
-              ? 1
-              : -1
-            : Math.random() < 0.5
-              ? -1
-              : 1;
+          gk.diveDir !== 0
+            ? gk.diveDir
+            : Math.abs(ball.pos.x - gk.pos.x) > 0.18
+              ? ball.pos.x >= gk.pos.x
+                ? 1
+                : -1
+              : gk.pos.x >= 0
+                ? 1
+                : -1;
         ball.lastTouchBy = gk.ownerTag;
         ball.lastTouchTeam = gk.teamSide;
-        ball.touchCooldown = 0.35;
-        const reboundSideSpd = 9.5 + Math.random() * 5.0;
-        const reboundOutLz = 6.5 + Math.min(6.5, Math.abs(ballLvz) * 0.25);
-        ball.vel.set(pushSide * reboundSideSpd, 2.0 + Math.random() * 2.2, m * reboundOutLz);
-        ball.spin.multiplyScalar(0.3);
+        ball.touchCooldown = 0.48;
+        const reboundSideSpd = 14.5 + Math.random() * 5.0;
+        const deflectOverEndline = gk.diveTimer > 0 || shotSpeed > 26.0;
+        const reboundLz = deflectOverEndline
+          ? -(3.5 + Math.random() * 3.0)
+          : 2.2 + Math.random() * 2.0;
+        ball.vel.set(pushSide * reboundSideSpd, 2.2 + Math.random() * 2.4, m * reboundLz);
+        ball.spin.multiplyScalar(0.25);
       }
     }
   }

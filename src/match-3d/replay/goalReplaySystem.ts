@@ -176,18 +176,18 @@ export function applyReplayFrameAndCamera(
 
   if (angle === 'BEHIND_GOAL') {
     const zSign = goalZ < 0 ? -1 : 1;
-    // Câmera diagonal aberta atrás da rede estilo transmissão UEFA Champions League!
+    // Câmera diagonal limpa logo atrás da rede (dentro do fosso do gramado, sem arquibancada/torcida na frente!)
     const sideSign = shotOrigin.x >= 0 ? -1 : 1;
-    camera.position.set(sideSign * 7.8, 5.4, goalZ + zSign * 11.2);
+    camera.position.set(sideSign * 5.8, 3.65, goalZ + zSign * 4.5);
     camera.lookAt(
       frame.ballPos.x * 0.55,
-      Math.max(1.1, Math.min(2.4, frame.ballPos.y * 0.7 + 0.6)),
+      Math.max(1.0, Math.min(2.35, frame.ballPos.y * 0.7 + 0.55)),
       frame.ballPos.z * 0.58 + goalZ * 0.42,
     );
     return;
   }
 
-  // BEHIND_WIDE: Bem afastada (~16.5m atrás e ~5.8m de altura) p/ enxergar todo o desenho do lance!
+  // BEHIND_WIDE: Bem afastada (~16.5m atrás e ~5.8m de altura), contida dentro da borda interna da arquibancada!
   const toGoalX = 0 - shotOrigin.x;
   const toGoalZ = goalZ - shotOrigin.z;
   const distToGoal = Math.max(8, Math.hypot(toGoalX, toGoalZ));
@@ -199,12 +199,12 @@ export function applyReplayFrameAndCamera(
 
   const dollyAdvance = progress01 * Math.min(4.5, distToGoal * 0.16);
   const camX = Math.max(
-    -PITCH.HALF_W - 7,
-    Math.min(PITCH.HALF_W + 7, shotOrigin.x - dirX * (16.5 - dollyAdvance) + perpX),
+    -PITCH.HALF_W - 4.1,
+    Math.min(PITCH.HALF_W + 4.1, shotOrigin.x - dirX * (16.5 - dollyAdvance) + perpX),
   );
   const camZ = Math.max(
-    -PITCH.HALF_L - 7,
-    Math.min(PITCH.HALF_L + 7, shotOrigin.z - dirZ * (16.5 - dollyAdvance) + perpZ),
+    -PITCH.HALF_L - 4.1,
+    Math.min(PITCH.HALF_L + 4.1, shotOrigin.z - dirZ * (16.5 - dollyAdvance) + perpZ),
   );
   const camY = 5.8 - progress01 * 0.6;
 
