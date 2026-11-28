@@ -327,11 +327,13 @@ export const MatchDayModal: React.FC = () => {
           primaryColor: myResolvedKit.shirt,
           secondaryColor: myResolvedKit.trim,
           pattern: myKitChoice === 'HOME' ? myClub.pattern : 'solid',
+          spec: myResolvedKit.spec,
         }}
         opponentKitOverride={{
           primaryColor: oppResolvedKit.shirt,
           secondaryColor: oppResolvedKit.trim,
           pattern: oppKitChoice === 'HOME' ? opponentClub.pattern : 'solid',
+          spec: oppResolvedKit.spec,
         }}
         isUserVenueHome={isNeutralVenue ? true : isHome}
         venueStadiumName={neutralVenueInfo?.stadiumName}

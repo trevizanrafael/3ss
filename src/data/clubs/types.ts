@@ -25,6 +25,31 @@ export interface FullSquadPlayer {
   faceUrl?: string;
 }
 
+export type KitPatternType =
+  | 'SOLID'
+  | 'SPFC_TRICOLOR_BAND'
+  | 'CHEST_BAND'
+  | 'VERTICAL_STRIPES'
+  | 'TRICOLOR_VERTICAL'
+  | 'HORIZONTAL_HOOPS'
+  | 'DIAGONAL_SASH'
+  | 'HALVES'
+  | 'CENTER_STRIPE'
+  | 'ARSENAL_SLEEVES'
+  | 'PINSTRIPES';
+
+export interface KitVisualSpec {
+  pattern: KitPatternType;
+  shirtPrimary: string;
+  shirtSecondary: string;
+  shirtTertiary?: string;
+  sleeveColor?: string;
+  shortsColor: string;
+  socksColor: string;
+  trimColor: string;
+  label?: string;
+}
+
 export interface ClubData {
   id: string;
   name: string;
@@ -43,6 +68,7 @@ export interface ClubData {
   primaryColor: string;
   secondaryColor: string;
   pattern: 'stripes' | 'hoops' | 'halves' | 'diagonal' | 'solid';
+  kitOverrideSpec?: KitVisualSpec;
   crestUrl?: string;
   squadSize?: number;
   city?: string;

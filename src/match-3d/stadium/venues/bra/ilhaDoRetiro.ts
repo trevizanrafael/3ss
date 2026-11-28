@@ -87,12 +87,14 @@ export function buildIlhaDoRetiroStadium(params: VenueBuildParams): Stadium3DHan
   );
 
   const facadeGroup = new THREE.Group();
-  const wallGeo = bag.trackGeo(new THREE.BoxGeometry(2.2, 14.5, 9.0));
+  const wallGeo = bag.trackGeo(new THREE.BoxGeometry(9.2, 14.5, 2.2));
   for (let i = 0; i < 36; i++) {
     const a = (i / 36) * Math.PI * 2;
+    const tx = Math.cos(a) * 55.0;
+    const tz = -Math.sin(a) * 72.0;
     const w = new THREE.Mesh(wallGeo, i % 2 === 0 ? redMat : blackMat);
     w.position.set(Math.sin(a) * 55.0, 7.25, Math.cos(a) * 72.0);
-    w.rotation.y = Math.atan2(Math.sin(a), Math.cos(a));
+    w.rotation.y = Math.atan2(-tz, tx);
     facadeGroup.add(w);
   }
   root.add(facadeGroup);

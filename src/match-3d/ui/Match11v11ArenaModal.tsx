@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { ClubData, FullSquadPlayer } from '../../data/clubs/types';
+import { ClubData, FullSquadPlayer, KitVisualSpec } from '../../data/clubs/types';
 import { AnyCompetitionId, getCompetitionTheme } from '../../data/world/competitionThemes';
 import { loadClubFullSquad } from '../../data/world/squadLoader';
 import { Played3DMatchStatsInput } from '../../domains/match-sim/matchSimulator';
@@ -72,6 +72,7 @@ interface KitVisualOverride {
   primaryColor: string;
   secondaryColor: string;
   pattern?: ClubData['pattern'];
+  spec?: KitVisualSpec;
 }
 
 interface Match11v11ArenaModalProps {
@@ -149,9 +150,11 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
   const myKitPrimary = myKitOverride?.primaryColor;
   const myKitSecondary = myKitOverride?.secondaryColor;
   const myKitPattern = myKitOverride?.pattern;
+  const myKitSpec = myKitOverride?.spec;
   const oppKitPrimary = opponentKitOverride?.primaryColor;
   const oppKitSecondary = opponentKitOverride?.secondaryColor;
   const oppKitPattern = opponentKitOverride?.pattern;
+  const oppKitSpec = opponentKitOverride?.spec;
 
   const derby = useMemo(() => {
     if (!opponentClub) {
@@ -164,6 +167,7 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
             primaryColor: myKitPrimary,
             secondaryColor: myKitSecondary,
             pattern: myKitPattern ?? club.pattern,
+            kitOverrideSpec: myKitSpec,
           }
         : club;
     const oppCandidate: ClubData =
@@ -173,6 +177,7 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
             primaryColor: oppKitPrimary,
             secondaryColor: oppKitSecondary,
             pattern: oppKitPattern ?? opponentClub.pattern,
+            kitOverrideSpec: oppKitSpec,
           }
         : opponentClub;
 
@@ -189,9 +194,11 @@ export const Match11v11ArenaModal: React.FC<Match11v11ArenaModalProps> = ({
     myKitPrimary,
     myKitSecondary,
     myKitPattern,
+    myKitSpec,
     oppKitPrimary,
     oppKitSecondary,
     oppKitPattern,
+    oppKitSpec,
     matchBannerTitle,
   ]);
   const compTheme = getCompetitionTheme(competitionId ?? club.leagueId);

@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { getNationalTeamByCountry } from '../../data/clubs';
+import { resolveClubKitSpec } from '../../data/clubs/kitCatalog';
 import { ClubData } from '../../data/clubs/types';
 import { CareerPlayer } from '../../domains/player/playerTypes';
 import {
   createArcadeFaceTexture,
   createArcadeJerseyBackTexture,
   createArcadeJerseyFrontTexture,
+  createArcadeJerseySideTexture,
   createThreeStripesTexture,
 } from './kitTextureGenerator';
 import { buildBlockyHairMesh, makeBeveledBox } from './voxelHairBuilder';
@@ -37,18 +39,19 @@ export function buildBlockyArcadeFootballer3D(
   const texturesToDispose: THREE.Texture[] = [];
 
   const activeTeam = kitTeamOverride ?? getNationalTeamByCountry(player.nationality);
-  const kitPrimary = activeTeam.primaryColor || '#F5F5F7';
-  const kitSecondary = activeTeam.secondaryColor || '#111827';
-  const accentStripe =
-    kitSecondary.toUpperCase() === kitPrimary.toUpperCase() ? '#111827' : kitSecondary;
-
-  // Calção oficial de futebol (branco com branco estilo Real Madrid OU cor secundária oficial!)
-  const shortsColor = kitSecondary || '#111827';
+  const kitSpec = resolveClubKitSpec(activeTeam, 'HOME');
+  const kitPrimary = kitSpec.shirtPrimary || '#F5F5F7';
+  const sleeveBaseHex = kitSpec.sleeveColor || kitPrimary;
+  const shortsColor = kitSpec.shortsColor || '#111827';
+  const socksColor = kitSpec.socksColor || kitPrimary;
+  const accentStripe = kitSpec.trimColor || kitSpec.shirtSecondary || '#111827';
 
   const { appearance } = player;
   const skinMat = mat(appearance.skinTone, 0.52, 0.02);
   const kitMat = mat(kitPrimary, 0.48, 0.04);
+  const sleeveBaseMat = mat(sleeveBaseHex, 0.48, 0.04);
   const shortsMat = mat(shortsColor, 0.5, 0.04);
+  const socksMat = mat(socksColor, 0.48, 0.04);
   const stripeMat = mat(accentStripe, 0.45, 0.05);
   const whiteMat = mat('#F8FAFC', 0.45, 0.04);
   const darkThermalMat = mat('#12141A', 0.48, 0.06);
@@ -91,22 +94,25 @@ export function buildBlockyArcadeFootballer3D(
   character.scale.set(wScale, hScale, wScale);
   root.add(character);
 
-  // Texturas de Rosto, Camisa (Frente/Costas) e 3 Listras de Ombro/Calção
+  // Texturas de Rosto, Camisa (Frente/Costas/Costelas) e 3 Listras de Ombro/Calção
   const faceTex = createArcadeFaceTexture(player);
-  const frontJerseyTex = createArcadeJerseyFrontTexture(player, activeTeam);
-  const backJerseyTex = createArcadeJerseyBackTexture(player, activeTeam);
-  const sleeveStripesTex = createThreeStripesTexture(kitPrimary, accentStripe);
+  const frontJerseyTex = createArcadeJerseyFrontTexture(player, activeTeam, kitSpec);
+  const backJerseyTex = createArcadeJerseyBackTexture(player, activeTeam, kitSpec);
+  const sideJerseyTex = createArcadeJerseySideTexture(kitSpec);
+  const sleeveStripesTex = createThreeStripesTexture(sleeveBaseHex, accentStripe);
   const shortsStripesTex = createThreeStripesTexture(shortsColor, accentStripe);
   texturesToDispose.push(
     faceTex,
     frontJerseyTex,
     backJerseyTex,
+    sideJerseyTex,
     sleeveStripesTex,
     shortsStripesTex,
   );
 
   const frontJerseyMat = new THREE.MeshStandardMaterial({ map: frontJerseyTex, roughness: 0.48 });
   const backJerseyMat = new THREE.MeshStandardMaterial({ map: backJerseyTex, roughness: 0.48 });
+  const sideJerseyMat = new THREE.MeshStandardMaterial({ map: sideJerseyTex, roughness: 0.48 });
   const sleeveStripeMat = new THREE.MeshStandardMaterial({ map: sleeveStripesTex, roughness: 0.48 });
   const shortsStripeMat = new THREE.MeshStandardMaterial({ map: shortsStripesTex, roughness: 0.5 });
   const faceFrontMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.52 });
@@ -146,9 +152,8 @@ export function buildBlockyArcadeFootballer3D(
     shin.position.set(0, -0.34, 0);
     hipPivot.add(shin);
 
-    // Meião em relevo + Punho dobrado com 2 listras em alto-relevo igualzinho à foto!
-    const sockMainMat = kitPrimary.toUpperCase() === '#FFFFFF' ? whiteMat : kitMat;
-    const sockBody = new THREE.Mesh(makeBeveledBox(0.138, sockH, 0.142, 0.012, 3), sockMainMat);
+    // Meião oficial na cor exata do uniforme (`socksMat`) + punho com listras
+    const sockBody = new THREE.Mesh(makeBeveledBox(0.138, sockH, 0.142, 0.012, 3), socksMat);
     sockBody.position.set(0, -0.53 + sockH / 2, 0);
     hipPivot.add(sockBody);
 
@@ -185,10 +190,10 @@ export function buildBlockyArcadeFootballer3D(
 
   // ==================== TRONCO / CAMISA OFICIAL ====================
   const torsoMats = [
-    kitMat, // +X
-    kitMat, // -X
-    kitMat, // +Y
-    kitMat, // -Y
+    sideJerseyMat, // +X Costela Direita (acompanha faixas horizontais/aros!)
+    sideJerseyMat, // -X Costela Esquerda
+    kitMat, // +Y Ombros
+    kitMat, // -Y Barra
     frontJerseyMat, // +Z Frente
     backJerseyMat, // -Z Costas
   ];
@@ -215,14 +220,21 @@ export function buildBlockyArcadeFootballer3D(
     character.add(shPivot);
     armPivots.push(shPivot);
 
-    // Manga com as 3 listras na face superior/externa igual à camisa branca da referência!
+    // Manga respeitando mangas contrastantes (ex.: Arsenal vermelha c/ mangas brancas, Barça meio-a-meio!)
+    const thisSleeveMat =
+      kitSpec.pattern === 'HALVES' && !kitSpec.sleeveColor
+        ? side === 1
+          ? mat(kitSpec.shirtSecondary, 0.48, 0.04)
+          : sleeveBaseMat
+        : sleeveBaseMat;
+
     const sleeveMats = [
-      side === 1 ? sleeveStripeMat : kitMat,
-      side === -1 ? sleeveStripeMat : kitMat,
+      side === 1 ? sleeveStripeMat : thisSleeveMat,
+      side === -1 ? sleeveStripeMat : thisSleeveMat,
       sleeveStripeMat,
-      kitMat,
-      kitMat,
-      kitMat,
+      thisSleeveMat,
+      thisSleeveMat,
+      thisSleeveMat,
     ];
     const sleeve = new THREE.Mesh(makeBeveledBox(0.138, 0.21, 0.142, 0.014, 3), sleeveMats);
     sleeve.position.set(side * 0.035, -0.075, 0);
@@ -242,7 +254,7 @@ export function buildBlockyArcadeFootballer3D(
 
     const forearmMat =
       appearance.sleeveStyle === 'LONGA'
-        ? kitMat
+        ? thisSleeveMat
         : appearance.sleeveStyle === 'TERMICA'
           ? darkThermalMat
           : skinMat;

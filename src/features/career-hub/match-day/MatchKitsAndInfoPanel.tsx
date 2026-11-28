@@ -1,5 +1,6 @@
 import React from 'react';
-import { ClubData } from '../../../data/clubs/types';
+import { resolveClubKitSpec } from '../../../data/clubs/kitCatalog';
+import { ClubData, KitVisualSpec } from '../../../data/clubs/types';
 import { TacticalMindset } from '../../../domains/match-sim/matchSimulator';
 import { ClubCrest } from '../../../shared/ui/ClubCrest';
 import { ConsoleStepper } from '../../../shared/ui/ConsoleStepper';
@@ -14,6 +15,7 @@ interface KitColors {
   trim: string;
   shorts: string;
   label: string;
+  spec: KitVisualSpec;
 }
 
 export function resolveClubKitColors(
@@ -21,38 +23,24 @@ export function resolveClubKitColors(
   choice: KitChoice,
   neutral = false,
 ): KitColors {
-  const p = club.primaryColor || '#1E2430';
-  const s = club.secondaryColor || '#F5F5F7';
-  const isLightPrimary = p.toLowerCase() === '#ffffff' || p.toLowerCase() === '#fafafc';
+  const spec = resolveClubKitSpec(club, choice);
+  const label =
+    choice === 'HOME'
+      ? neutral
+        ? 'UNIF. 1 (TITULAR)'
+        : 'UNIF. 1 (CASA)'
+      : choice === 'AWAY'
+        ? neutral
+          ? 'UNIF. 2 (RESERVA)'
+          : 'UNIF. 2 (FORA)'
+        : 'UNIF. 3 (ALT)';
 
-  if (choice === 'HOME') {
-    return {
-      shirt: p,
-      trim: s,
-      shorts: isLightPrimary ? '#12141A' : s,
-      label: neutral ? 'UNIF. 1 (TITULAR)' : 'UNIF. 1 (CASA)',
-    };
-  }
-  if (choice === 'AWAY') {
-    return isLightPrimary
-      ? {
-          shirt: '#151821',
-          trim: p,
-          shorts: '#151821',
-          label: neutral ? 'UNIF. 2 (RESERVA)' : 'UNIF. 2 (FORA)',
-        }
-      : {
-          shirt: '#F2F3F7',
-          trim: p,
-          shorts: p,
-          label: neutral ? 'UNIF. 2 (RESERVA)' : 'UNIF. 2 (FORA)',
-        };
-  }
   return {
-    shirt: '#111216',
-    trim: '#C8A45D',
-    shorts: '#111216',
-    label: 'UNIF. 3 (ALT)',
+    shirt: spec.shirtPrimary,
+    trim: spec.trimColor || spec.shirtSecondary,
+    shorts: spec.shortsColor,
+    label,
+    spec,
   };
 }
 
@@ -87,38 +75,97 @@ interface MatchKitsAndInfoPanelProps {
 
 const KIT_ORDER: KitChoice[] = ['HOME', 'AWAY', 'THIRD'];
 
-const MiniKitSvg: React.FC<{ kit: KitColors; club: ClubData }> = ({ kit, club }) => (
-  <svg viewBox="0 0 120 132" className="w-24 h-28 mx-auto drop-shadow-md">
-    {/* Camisa */}
-    <path
-      d="M36 12 L48 8 L72 8 L84 12 L106 30 L96 48 L84 40 L84 86 L36 86 L36 40 L24 48 L14 30 Z"
-      fill={kit.shirt}
-      stroke={kit.trim}
-      strokeWidth="2.5"
-    />
-    <path d="M48 8 Q60 18 72 8" fill="none" stroke={kit.trim} strokeWidth="2.5" />
-    {/* Detalhe peito */}
-    <circle cx="71" cy="30" r="5" fill={kit.trim} opacity="0.85" />
-    {/* Calção */}
-    <path
-      d="M38 89 L82 89 L86 124 L63 124 L60 106 L57 124 L34 124 Z"
-      fill={kit.shorts}
-      stroke="#242730"
-      strokeWidth="1.8"
-    />
-    <text
-      x="60"
-      y="64"
-      textAnchor="middle"
-      fill={kit.trim}
-      fontSize="13"
-      fontWeight="800"
-      fontFamily="Barlow Condensed, sans-serif"
-    >
-      {club.shortName}
-    </text>
-  </svg>
-);
+const MiniKitSvg: React.FC<{ kit: KitColors; club: ClubData }> = ({ kit, club }) => {
+  const { spec } = kit;
+  const clipId = `kit-clip-${club.id}-${kit.label.replace(/\W+/g, '')}`;
+  const sleeveFill = spec.sleeveColor ?? spec.shirtPrimary;
+
+  return (
+    <svg viewBox="0 0 120 132" className="w-24 h-28 mx-auto drop-shadow-md">
+      <defs>
+        <clipPath id={clipId}>
+          <path d="M36 12 L48 8 L72 8 L84 12 L84 86 L36 86 Z" />
+        </clipPath>
+      </defs>
+
+      {/* Mangas */}
+      <path
+        d="M36 12 L14 30 L24 48 L36 40 Z"
+        fill={sleeveFill}
+        stroke={kit.trim}
+        strokeWidth="2"
+      />
+      <path
+        d="M84 12 L106 30 L96 48 L84 40 Z"
+        fill={spec.pattern === 'HALVES' && !spec.sleeveColor ? spec.shirtSecondary : sleeveFill}
+        stroke={kit.trim}
+        strokeWidth="2"
+      />
+
+      {/* Tronco base */}
+      <path
+        d="M36 12 L48 8 L72 8 L84 12 L84 86 L36 86 Z"
+        fill={spec.shirtPrimary}
+      />
+
+      {/* Estampa recortada dentro do tronco */}
+      <g clipPath={`url(#${clipId})`}>
+        {spec.pattern === 'SPFC_TRICOLOR_BAND' && (
+          <>
+            <rect x="34" y="34" width="52" height="7" fill={spec.shirtSecondary} />
+            <rect x="34" y="41" width="52" height="4" fill="#F8FAFC" />
+            <rect x="34" y="45" width="52" height="7" fill={spec.shirtTertiary || '#111827'} />
+          </>
+        )}
+        {spec.pattern === 'CHEST_BAND' && (
+          <rect x="34" y="34" width="52" height="16" fill={spec.shirtSecondary} />
+        )}
+        {spec.pattern === 'HORIZONTAL_HOOPS' &&
+          [20, 42, 64].map((y) => (
+            <rect key={y} x="34" y={y} width="52" height="11" fill={spec.shirtSecondary} />
+          ))}
+        {spec.pattern === 'VERTICAL_STRIPES' &&
+          [41, 56, 71].map((x) => (
+            <rect key={x} x={x} y="6" width="8" height="82" fill={spec.shirtSecondary} />
+          ))}
+        {spec.pattern === 'TRICOLOR_VERTICAL' && (
+          <>
+            <rect x="44" y="6" width="9" height="82" fill={spec.shirtSecondary} />
+            <rect x="53" y="6" width="3" height="82" fill={spec.shirtTertiary || '#F8FAFC'} />
+            <rect x="66" y="6" width="9" height="82" fill={spec.shirtSecondary} />
+            <rect x="63" y="6" width="3" height="82" fill={spec.shirtTertiary || '#F8FAFC'} />
+          </>
+        )}
+        {spec.pattern === 'DIAGONAL_SASH' && (
+          <line x1="84" y1="10" x2="36" y2="84" stroke={spec.shirtSecondary} strokeWidth="13" />
+        )}
+        {spec.pattern === 'HALVES' && (
+          <rect x="60" y="6" width="26" height="82" fill={spec.shirtSecondary} />
+        )}
+        {spec.pattern === 'CENTER_STRIPE' && (
+          <rect x="53" y="6" width="14" height="82" fill={spec.shirtSecondary} />
+        )}
+      </g>
+
+      {/* Contorno do tronco e gola */}
+      <path
+        d="M36 12 L48 8 L72 8 L84 12 L84 86 L36 86 Z"
+        fill="none"
+        stroke={kit.trim}
+        strokeWidth="2.2"
+      />
+      <path d="M48 8 Q60 18 72 8" fill="none" stroke={kit.trim} strokeWidth="2.5" />
+
+      {/* Calção */}
+      <path
+        d="M38 89 L82 89 L86 124 L63 124 L60 106 L57 124 L34 124 Z"
+        fill={kit.shorts}
+        stroke="#242730"
+        strokeWidth="1.8"
+      />
+    </svg>
+  );
+};
 
 export const MatchKitsAndInfoPanel: React.FC<MatchKitsAndInfoPanelProps> = ({
   homeClub,

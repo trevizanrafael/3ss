@@ -56,8 +56,12 @@ export interface OvalBowlOptions {
 }
 
 /**
- * Constrói arquibancadas elípticas / circulares / ferradura autênticas (Maracanã, Morumbi, Mineirão, Beira-Rio, Fonte Nova, Barradão...).
- * Nota: angle = 0 aponta para Sul (+Z), +PI/2 para Leste (+X, lado da câmera TV), PI/-PI para Norte (-Z), -PI/2 para Oeste (-X).
+ * Constrói arquibancadas elípticas / circulares / ferradura sólidas e contínuas (Maracanã, Morumbi, Mineirão, Beira-Rio, Fonte Nova, Barradão...).
+ * Convenção:
+ * - (x, z) = (sin(ang) * rx, cos(ang) * rz)
+ * - Tangente à elipse = (tx, tz) = (cos(ang) * rx, -sin(ang) * rz)
+ * - Em Three.js, para que o eixo +X local (`chordLen`) alinhe com (tx, tz) e +Z local aponte para fora da elipse:
+ *   `yaw = Math.atan2(-tz, tx)`!
  */
 export function buildOvalBowlStands(
   root: THREE.Group,
@@ -65,7 +69,7 @@ export function buildOvalBowlStands(
   fanPositions: CrowdSeatPoint[],
   opts: OvalBowlOptions,
 ): void {
-  const segs = opts.segments ?? 40;
+  const segs = opts.segments ?? 52;
   const riserY = opts.riserY ?? 1.32;
   const tread = opts.treadDist ?? 1.58;
   const dAng = (Math.PI * 2) / segs;
@@ -73,6 +77,12 @@ export function buildOvalBowlStands(
   const ribbonMat = opts.ribbonColorHex
     ? bag.trackMat(new THREE.MeshBasicMaterial({ color: opts.ribbonColorHex }))
     : null;
+  const concourseWallMat = bag.trackMat(
+    new THREE.MeshStandardMaterial({ color: '#1A2230', roughness: 0.82 }),
+  );
+  const muretaMat = bag.trackMat(
+    new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.78 }),
+  );
 
   for (let s = 0; s < segs; s++) {
     const ang = -Math.PI + (s + 0.5) * dAng;
@@ -95,34 +105,78 @@ export function buildOvalBowlStands(
       const z = cosA * rz;
       const tx = cosA * rx;
       const tz = -sinA * rz;
-      const chordLen = Math.hypot(tx, tz) * dAng * 1.06;
-      const yaw = Math.atan2(-tx, -tz);
+      // Overlap de 14% entre gomos vizinhos garante parede curva 100% contínua e sem frestas!
+      const chordLen = Math.hypot(tx, tz) * dAng * 1.14;
+      const yaw = Math.atan2(-tz, tx);
 
-      const stepGeo = bag.trackGeo(new THREE.BoxGeometry(chordLen, riserY + 0.12, tread + 0.25));
+      // Mureta perimetral inferior sólida encostando no gramado (t === 0)
+      if (t === 0) {
+        const mureta = new THREE.Mesh(
+          bag.trackGeo(new THREE.BoxGeometry(chordLen, 1.35, 0.55)),
+          muretaMat,
+        );
+        mureta.position.set(sinA * (rx - tread * 0.45), 0.65, cosA * (rz - tread * 0.45));
+        mureta.rotation.y = yaw;
+        root.add(mureta);
+      }
+
+      const stepH = riserY + 0.36;
+      const stepGeo = bag.trackGeo(new THREE.BoxGeometry(chordLen, stepH, tread + 0.42));
       const mat = t % 2 === 0 ? opts.stepMatEven : (opts.stepMatOdd ?? opts.stepMatEven);
       const step = new THREE.Mesh(stepGeo, mat);
       step.position.set(x, y - 0.35, z);
       step.rotation.y = yaw;
       root.add(step);
 
-      if (ribbonMat && opts.ringBreakAfterTier !== undefined && t === opts.ringBreakAfterTier + 1) {
-        const rib = new THREE.Mesh(
-          bag.trackGeo(new THREE.BoxGeometry(chordLen, 0.58, 0.22)),
-          ribbonMat,
+      // Parede estrutural escura de camarotes/circulação fechando o vão entre o 1º e o 2º anel!
+      if (opts.ringBreakAfterTier !== undefined && t === opts.ringBreakAfterTier + 1) {
+        const breakH = (opts.ringBreakGapY ?? 2.0) + riserY + 0.4;
+        const ringWall = new THREE.Mesh(
+          bag.trackGeo(new THREE.BoxGeometry(chordLen, breakH, tread + 0.6)),
+          concourseWallMat,
         );
-        rib.position.set(sinA * (rx - 0.8), y - 1.05, cosA * (rz - 0.8));
-        rib.rotation.y = yaw;
-        root.add(rib);
+        ringWall.position.set(
+          sinA * (rx - tread * 0.35),
+          y - breakH * 0.52,
+          cosA * (rz - tread * 0.35),
+        );
+        ringWall.rotation.y = yaw;
+        root.add(ringWall);
+
+        if (ribbonMat) {
+          const rib = new THREE.Mesh(
+            bag.trackGeo(new THREE.BoxGeometry(chordLen, 0.62, 0.28)),
+            ribbonMat,
+          );
+          rib.position.set(sinA * (rx - tread * 0.72), y - 0.95, cosA * (rz - tread * 0.72));
+          rib.rotation.y = yaw;
+          root.add(rib);
+        }
       }
 
-      const fansInSeg = Math.max(2, Math.floor(chordLen / 2.05));
+      // Parede de coroamento no topo do último degrau (fecha a transição até a cobertura!)
+      if (t === maxTiersHere - 1) {
+        const backWall = new THREE.Mesh(
+          bag.trackGeo(new THREE.BoxGeometry(chordLen, 3.6, 0.9)),
+          concourseWallMat,
+        );
+        backWall.position.set(
+          sinA * (rx + tread * 0.48),
+          y + 1.35,
+          cosA * (rz + tread * 0.48),
+        );
+        backWall.rotation.y = yaw;
+        root.add(backWall);
+      }
+
+      const fansInSeg = Math.max(3, Math.floor(chordLen / 1.85));
       for (let f = 0; f < fansInSeg; f++) {
-        const u = ((f + 0.5) / fansInSeg - 0.5) * (chordLen * 0.86);
+        const u = ((f + 0.5) / fansInSeg - 0.5) * (chordLen * 0.88);
         const fx = x + Math.cos(yaw) * u;
         const fz = z - Math.sin(yaw) * u;
         fanPositions.push({
           x: fx,
-          baseY: y + 0.46,
+          baseY: y + 0.48,
           z: fz,
           phase: Math.random() * Math.PI * 2,
           color: opts.pickFanColor(ang, t),
@@ -133,7 +187,7 @@ export function buildOvalBowlStands(
 }
 
 /**
- * Constrói cobertura anelar elíptica/ferradura preservando o cone de visão da câmera TV Lateral (+X)!
+ * Constrói cobertura anelar elíptica/ferradura contínua preservando o cone de visão da câmera TV Lateral (+X)!
  */
 export function buildOvalRingRoof(
   root: THREE.Group,
@@ -147,11 +201,15 @@ export function buildOvalRingRoof(
     lightHex?: string;
     segments?: number;
     skipAngleFn?: (angleRad: number) => boolean;
+    withRadialCables?: boolean;
   },
 ): void {
-  const segs = opts.segments ?? 40;
+  const segs = opts.segments ?? 52;
   const dAng = (Math.PI * 2) / segs;
   const lightMat = bag.trackMat(new THREE.MeshBasicMaterial({ color: opts.lightHex ?? '#FFFBEB' }));
+  const cableMat = bag.trackMat(
+    new THREE.MeshStandardMaterial({ color: '#94A3B8', roughness: 0.4, metalness: 0.7 }),
+  );
 
   for (let s = 0; s < segs; s++) {
     const ang = -Math.PI + (s + 0.5) * dAng;
@@ -161,32 +219,48 @@ export function buildOvalRingRoof(
 
     const sinA = Math.sin(ang);
     const cosA = Math.cos(ang);
-    const midRx = opts.outerRx - opts.canopyDepth * 0.45;
-    const midRz = opts.outerRz - opts.canopyDepth * 0.45;
+    const midRx = opts.outerRx - opts.canopyDepth * 0.46;
+    const midRz = opts.outerRz - opts.canopyDepth * 0.46;
     const x = sinA * midRx;
     const z = cosA * midRz;
     const tx = cosA * midRx;
     const tz = -sinA * midRz;
-    const chord = Math.hypot(tx, tz) * dAng * 1.08;
-    const yaw = Math.atan2(-tx, -tz);
+    const chord = Math.hypot(tx, tz) * dAng * 1.14;
+    const yaw = Math.atan2(-tz, tx);
 
     const slab = new THREE.Mesh(
-      bag.trackGeo(new THREE.BoxGeometry(chord, 0.65, opts.canopyDepth)),
+      bag.trackGeo(new THREE.BoxGeometry(chord, 0.62, opts.canopyDepth)),
       opts.roofMat,
     );
     slab.position.set(x, opts.heightY, z);
     slab.rotation.y = yaw;
     root.add(slab);
 
-    const innerRx = opts.outerRx - opts.canopyDepth * 0.9;
-    const innerRz = opts.outerRz - opts.canopyDepth * 0.9;
+    // Anel luminoso interno contínuo na borda da cobertura
+    const innerRx = opts.outerRx - opts.canopyDepth * 0.92;
+    const innerRz = opts.outerRz - opts.canopyDepth * 0.92;
+    const innerTx = cosA * innerRx;
+    const innerTz = -sinA * innerRz;
+    const innerChord = Math.hypot(innerTx, innerTz) * dAng * 1.12;
+    const innerYaw = Math.atan2(-innerTz, innerTx);
+
     const lamp = new THREE.Mesh(
-      bag.trackGeo(new THREE.BoxGeometry(chord * 0.85, 0.35, 0.45)),
+      bag.trackGeo(new THREE.BoxGeometry(innerChord, 0.34, 0.52)),
       lightMat,
     );
-    lamp.position.set(sinA * innerRx, opts.heightY - 0.42, cosA * innerRz);
-    lamp.rotation.y = yaw;
+    lamp.position.set(sinA * innerRx, opts.heightY - 0.38, cosA * innerRz);
+    lamp.rotation.y = innerYaw;
     root.add(lamp);
+
+    if (opts.withRadialCables && s % 2 === 0) {
+      const cab = new THREE.Mesh(
+        bag.trackGeo(new THREE.BoxGeometry(0.16, 0.16, opts.canopyDepth * 1.05)),
+        cableMat,
+      );
+      cab.position.set(x, opts.heightY - 0.42, z);
+      cab.rotation.y = yaw;
+      root.add(cab);
+    }
   }
 }
 
@@ -205,7 +279,6 @@ export function buildRunningTrackRing(
   ctx.fillStyle = trackHex;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Raias brancas concêntricas sutis
   ctx.strokeStyle = 'rgba(248, 250, 252, 0.42)';
   ctx.lineWidth = 2;
   for (let r = 175; r <= 242; r += 11) {
@@ -358,12 +431,6 @@ export function buildClassicFloodlights(
   }
 }
 
-/**
- * Gerador reutilizável de Coreografia de Drone em 3 Tomadas:
- * 1) Sobrevoo externo pela cidade enquadrando os marcos geográficos + fachada do estádio
- * 2) Mergulho cinematográfico cruzando sobre a cobertura/arquibancada para dentro do gramado
- * 3) Travelling baixo de TV passando pelos 22 titulares alinhados na mesma linha X
- */
 export function createThreeActDroneSampler(waypoints: {
   act1StartCam: [number, number, number];
   act1EndCam: [number, number, number];

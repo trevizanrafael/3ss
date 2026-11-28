@@ -64,6 +64,14 @@ export function createGoalkeeperAI(
     primaryColor: kitColor,
     secondaryColor: '#111827',
     pattern: 'solid',
+    kitOverrideSpec: {
+      pattern: 'SOLID',
+      shirtPrimary: kitColor,
+      shirtSecondary: '#111827',
+      shortsColor: '#111827',
+      socksColor: kitColor,
+      trimColor: '#111827',
+    },
   };
 
   const gkProfile: CareerPlayer = {

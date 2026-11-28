@@ -1,4 +1,5 @@
 import { ALL_CLUBS, ALL_NATIONAL_TEAMS, getClubById } from '../../data/clubs';
+import { resolveClubKitSpec } from '../../data/clubs/kitCatalog';
 import { ClubData } from '../../data/clubs/types';
 import {
   GLOBAL_RIVALRIES_CATALOG,
@@ -59,44 +60,46 @@ function approxGeoDistKm(a: ClubData, b: ClubData): number {
 }
 
 /**
- * Garante contraste nítido entre os 10 jogadores de linha do Mandante e os 10 do Visitante!
+ * Garante contraste nítido entre os 10 jogadores de linha do Mandante e os 10 do Visitante,
+ * priorizando o Uniforme II Oficial do visitante antes de qualquer uniforme alternativo!
  */
 export function buildNonClashingAwayClub(homeClub: ClubData, rivalClub: ClubData): ClubData {
-  const homeP = homeClub.primaryColor || '#1E2430';
-  const awayP = rivalClub.primaryColor || '#F5F5F7';
-  const awayS = rivalClub.secondaryColor || '#111827';
+  const homeSpec = resolveClubKitSpec(homeClub, 'HOME');
+  const awayPrimarySpec = rivalClub.kitOverrideSpec ?? resolveClubKitSpec(rivalClub, 'HOME');
 
-  if (perceptualColorDistance(homeP, awayP) >= 165) {
+  if (perceptualColorDistance(homeSpec.shirtPrimary, awayPrimarySpec.shirtPrimary) >= 165) {
     return rivalClub;
   }
 
-  // Tenta usar o Uniforme 2 (cor secundária oficial do rival) se contrastar bem com o mandante
-  if (perceptualColorDistance(homeP, awayS) >= 175) {
+  // Tenta o Uniforme II Oficial do clube visitante (ex.: São Paulo Listrado, Santos Listrado, Flamengo Branco!)
+  const officialAwaySpec = resolveClubKitSpec(rivalClub, 'AWAY');
+  if (perceptualColorDistance(homeSpec.shirtPrimary, officialAwaySpec.shirtPrimary) >= 155) {
     return {
       ...rivalClub,
-      primaryColor: awayS,
-      secondaryColor: awayP,
-      pattern: 'solid',
+      primaryColor: officialAwaySpec.shirtPrimary,
+      secondaryColor: officialAwaySpec.shirtSecondary,
+      kitOverrideSpec: officialAwaySpec,
     };
   }
 
-  // Fallback de Uniforme Reserva de Contraste Total (Branco Gelo contra escuro, ou Obsidiana Dourada contra claro)
-  const [hr, hg, hb] = hexToRgb(homeP);
+  // Fallback de contraste absoluto caso tanto Casa quanto Fora colidam
+  const [hr, hg, hb] = hexToRgb(homeSpec.shirtPrimary);
   const homeLuma = 0.299 * hr + 0.587 * hg + 0.114 * hb;
-  if (homeLuma < 145) {
-    return {
-      ...rivalClub,
-      primaryColor: '#F4F6FA',
-      secondaryColor: awayP,
-      pattern: 'solid',
-    };
-  }
-
+  const fallbackShirt = homeLuma < 145 ? '#F8FAFC' : '#131722';
+  const fallbackTrim = awayPrimarySpec.shirtPrimary;
   return {
     ...rivalClub,
-    primaryColor: '#131722',
-    secondaryColor: '#F4F6FA',
+    primaryColor: fallbackShirt,
+    secondaryColor: fallbackTrim,
     pattern: 'solid',
+    kitOverrideSpec: {
+      pattern: 'SOLID',
+      shirtPrimary: fallbackShirt,
+      shirtSecondary: fallbackTrim,
+      shortsColor: fallbackShirt,
+      socksColor: fallbackShirt,
+      trimColor: fallbackTrim,
+    },
   };
 }
 
