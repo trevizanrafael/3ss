@@ -4,14 +4,11 @@ import { INITIAL_PERIOD_STATS } from '../../domains/awards/awardTypes';
 import { evaluateMonthlyPotm } from '../../domains/awards/evaluateMonthlyPotm';
 import { evaluateEndOfSeasonAwards } from '../../domains/awards/evaluateSeasonAwards';
 import { buildSeasonCompetitionCampaigns } from '../../domains/career-stats/seasonCampaignBuilder';
-import {
-  createSeasonContractGoal,
-  generateWindowTransferOffers,
-} from '../../domains/contracts/contractEngine';
+import { createSeasonContractGoal } from '../../domains/contracts/contractEngine';
+import { stepDailyTransferWindowInbox } from '../../domains/contracts/fifa18TransferSystem';
 import {
   computePlayerMarketValue,
   evaluateManagerMetaStanding,
-  isTransferWindowOpen,
 } from '../../domains/contracts/transferWindowAndValue';
 import { getOwnedEquipmentBonuses } from '../../domains/economy/economyActions';
 import { evaluateNationalCallUp } from '../../domains/international/callUpEvaluator';
@@ -43,7 +40,7 @@ export function computeNextDayState(
   let nextBalance = state.bankBalance;
   let nextWorld = state.worldSeason;
   let nextProposals = state.transitionProposals;
-  let nextMarket = state.marketOffers;
+  let nextMarket = [...state.marketOffers];
   let nextLeveled = state.recentLeveledKeys;
   let nextPeriod = { ...state.periodStats };
   let nextStints = [...state.currentSeasonStints];
@@ -260,7 +257,7 @@ export function computeNextDayState(
             ...makeEvent(
               nextWeek,
               `📩 Treinador & Olheiros: Muito Acima da Meta!`,
-              `Fase espetacular no ${club.shortName}! Clubes maiores monitoram você e devem enviar propostas quando a janela abrir.`,
+              `Fase espetacular no ${club.shortName}! Clubes do seu patamar e acima já monitoram você para a janela.`,
               'CONTRACT',
             ),
             clubId: club.id,
@@ -270,73 +267,7 @@ export function computeNextDayState(
       }
     }
 
-    // 5. CICLO ESTRITO DAS JANELAS DE TRANSFERÊNCIA (Semanas 1..8, 20..23 e 39..43)
-    const wasWindowOpen = isTransferWindowOpen(calendar.week);
-    const nowWindowOpen = nextWeek <= TOTAL_SEASON_WEEKS && isTransferWindowOpen(nextWeek);
-    const activeClubLg = findClubLeagueIdInWorld(nextWorld, nextContract.clubId);
-
-    // Fechamento da Janela (Semana 8 -> 9, ou Semana 23 -> 24): expira todas as propostas externas!
-    if (wasWindowOpen && !nowWindowOpen && nextWeek <= TOTAL_SEASON_WEEKS) {
-      const hadExternal = nextMarket.some((o) => o.offerType !== 'RENEWAL');
-      nextMarket = [];
-      nextFeed = [
-        makeEvent(
-          nextWeek,
-          '🔒 Janela de Transferências Encerrada',
-          hadExternal
-            ? 'O prazo de inscrições fechou e as propostas em aberto expiraram.'
-            : 'Transferências e empréstimos bloqueados até a próxima janela.',
-          'CONTRACT',
-        ),
-        ...nextFeed,
-      ];
-    }
-
-    // Abertura de Janela (Semana 20 Janeiro ou Semana 39 Fim de Temporada) OU segunda leva dentro da janela aberta!
-    const isWindowOpeningWeek = nextWeek === 20 || nextWeek === 39;
-    const isMidWindowRefreshWeek =
-      nowWindowOpen &&
-      nextMarket.length === 0 &&
-      (nextWeek === 4 || nextWeek === 22 || nextWeek === 41);
-
-    if (isWindowOpeningWeek || isMidWindowRefreshWeek) {
-      const offers = generateWindowTransferOffers(
-        nextPlayer,
-        nextContract,
-        state.agentId,
-        nextPrestige,
-        nextWeek,
-        activeClubLg,
-      );
-      nextMarket = offers;
-      if (isWindowOpeningWeek) {
-        nextFeed = [
-          makeEvent(
-            nextWeek,
-            nextWeek === 20
-              ? '🟦 Janela de Transferências de Janeiro Aberta!'
-              : '🟦 Janela de Fim de Temporada Aberta!',
-            offers.length > 0
-              ? `${offers.length} proposta(s) oficial(is) chegaram ao seu Escritório!`
-              : 'Janela aberta (barra azul nos dias). Peça transferência/empréstimo ou bata sua meta para atrair clubes.',
-            'CONTRACT',
-          ),
-          ...nextFeed,
-        ];
-      } else if (offers.length > 0) {
-        nextFeed = [
-          makeEvent(
-            nextWeek,
-            `📩 Novas Propostas na Janela (${offers.length})`,
-            'Clubes enviaram ofertas oficiais ao seu Escritório durante a janela aberta.',
-            'CONTRACT',
-          ),
-          ...nextFeed,
-        ];
-      }
-    }
-
-    // 6. Semana 43 (logo após as Finais de Copa do Mundo / Copa América / Eurocopa): GALA DA BOLA DE OURO!
+    // 5. Semana 43: GALA DA BOLA DE OURO!
     if (nextWeek === TOTAL_SEASON_WEEKS) {
       const { gala, newTrophies } = evaluateEndOfSeasonAwards(
         nextPlayer,
@@ -393,22 +324,9 @@ export function computeNextDayState(
           ...nextFeed,
         ];
       }
-
-      // Atualiza propostas na última semana da janela após o impacto da Gala!
-      const galaOffers = generateWindowTransferOffers(
-        nextPlayer,
-        nextContract,
-        state.agentId,
-        nextPrestige,
-        nextWeek,
-        activeClubLg,
-      );
-      if (galaOffers.length > 0) {
-        nextMarket = galaOffers;
-      }
     }
 
-    // 7. VIRADA DE TEMPORADA (Rollover -> Semana 1 da Nova Temporada, onde a Janela segue aberta nos 2 primeiros meses!)
+    // 6. VIRADA DE TEMPORADA (Rollover -> Semana 1 da Nova Temporada)
     if (nextWeek > TOTAL_SEASON_WEEKS) {
       const finishedSeasonYear = calendar.season;
       const finishClubLg = findClubLeagueIdInWorld(nextWorld, nextContract.clubId);
@@ -496,6 +414,24 @@ export function computeNextDayState(
           : 'RESERVA'
         : nextContract.role;
 
+      // Mantém na virada apenas propostas nas quais o atleta clicou "Pensar" (reajustando prazo p/ Semana 2)
+      const carriedOffers = nextMarket
+        .filter((o) => o.responseStatus === 'STALLED' && o.clubId !== activeClubForNextYear)
+        .map((o) => ({
+          ...o,
+          createdWeek: 1,
+          createdDay: 1,
+          expiresWeek: 2,
+          expiresDay: 4,
+        }));
+      const droppedIds = new Set(
+        nextMarket.filter((o) => !carriedOffers.some((c) => c.id === o.id)).map((o) => o.id),
+      );
+      nextFeed = nextFeed.map((ev) =>
+        ev.offerId && droppedIds.has(ev.offerId) ? { ...ev, offerOutcome: 'EXPIRED' as const } : ev,
+      );
+      nextMarket = carriedOffers;
+
       nextContract = {
         clubId: activeClubForNextYear,
         parentClubId: undefined,
@@ -512,6 +448,11 @@ export function computeNextDayState(
         ),
         transferStatus: wasOnLoan ? 'UNLISTED' : nextContract.transferStatus ?? 'UNLISTED',
         lastManagerNoticeWeek: 0,
+        windowKey: `${nextSeason}_SUMMER_START`,
+        windowOffersCount: carriedOffers.length,
+        windowOfferedClubIds: carriedOffers.map((c) => c.clubId),
+        nextOfferReadyAbsDay: 4,
+        renewalOfferedInWindow: false,
       };
 
       nextPeriod = { ...INITIAL_PERIOD_STATS };
@@ -529,16 +470,6 @@ export function computeNextDayState(
       ];
       nextUserCompStats = {};
       nextPrestige = Math.max(0, nextPrestige - 2);
-
-      // Na Semana 1 a Janela de Início de Temporada (2 primeiros meses) está ABERTA!
-      nextMarket = generateWindowTransferOffers(
-        nextPlayer,
-        nextContract,
-        state.agentId,
-        nextPrestige,
-        1,
-        newClubLg,
-      );
 
       if (wasOnLoan) {
         nextFeed = [
@@ -567,6 +498,25 @@ export function computeNextDayState(
     }
   }
 
+  // 7. MOTOR DIÁRIO ESTILO FIFA 18: expira propostas vencidas e entrega 1 e-mail individual por vez na janela!
+  const activeClubLgNow = findClubLeagueIdInWorld(nextWorld, nextContract.clubId);
+  const dailyInbox = stepDailyTransferWindowInbox({
+    player: nextPlayer,
+    contract: nextContract,
+    marketOffers: nextMarket,
+    feed: nextFeed,
+    agentId: state.agentId,
+    awardPrestigeBoost: nextPrestige,
+    seasonYear: nextSeason,
+    week: nextWeek,
+    day: nextDay,
+    activeLeagueId: activeClubLgNow,
+    seasonMatchesPlayed: nextPeriod.seasonMatches,
+  });
+  nextContract = dailyInbox.contract;
+  nextMarket = dailyInbox.marketOffers;
+  nextFeed = dailyInbox.feed;
+
   return {
     player: nextPlayer,
     contract: nextContract,
@@ -585,6 +535,6 @@ export function computeNextDayState(
     galaModalOpen: nextGalaOpen,
     transitionProposals: nextProposals,
     marketOffers: nextMarket,
-    feed: nextFeed.slice(0, 30),
+    feed: nextFeed.slice(0, 36),
   };
 }

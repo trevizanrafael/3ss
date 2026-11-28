@@ -129,9 +129,8 @@ export const RollingWeekCalendarTile: React.FC = () => {
         return;
       }
 
-      const prevOffers =
-        useCareerStore.getState().transitionProposals.length +
-        useCareerStore.getState().marketOffers.length;
+      const prevTransitionCount = useCareerStore.getState().transitionProposals.length;
+      const prevOfferIds = new Set(useCareerStore.getState().marketOffers.map((o) => o.id));
 
       advanceDay();
 
@@ -156,7 +155,8 @@ export const RollingWeekCalendarTile: React.FC = () => {
         !fxToday &&
         !after.trainedToday;
       const hitOffer =
-        after.transitionProposals.length + after.marketOffers.length > prevOffers;
+        after.transitionProposals.length > prevTransitionCount ||
+        after.marketOffers.some((o) => !prevOfferIds.has(o.id));
 
       if (
         stopRequestedRef.current ||

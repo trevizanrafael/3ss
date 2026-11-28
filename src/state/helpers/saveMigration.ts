@@ -1,7 +1,13 @@
+import { getClubById } from '../../data/clubs';
 import { COUNTRIES, isLeagueCountryCode } from '../../data/countries/countries';
 import { INITIAL_PERIOD_STATS } from '../../domains/awards/awardTypes';
 import { evaluateEndOfSeasonAwards } from '../../domains/awards/evaluateSeasonAwards';
 import { resolveSeasonCompetitionsForDisplay } from '../../domains/career-stats/seasonCampaignBuilder';
+import {
+  fromAbsoluteSeasonDay,
+  getWindowEndAbsDay,
+  toAbsoluteSeasonDay,
+} from '../../domains/contracts/fifa18TransferSystem';
 import {
   computeHistoricalMarketValue,
   isTransferWindowOpen,
@@ -12,7 +18,8 @@ import {
 } from '../../domains/international/internationalCalendar';
 import { pickWorldCupHostCountry } from '../../domains/international/worldCupHostVenues';
 import { findClubLeagueIdInWorld } from '../../domains/season/worldSeasonEngine';
-import { CareerState } from '../careerTypes';
+import { formatCompactMoney, formatMoney } from '../../shared/utils/formatters';
+import { CareerState, FeedEvent } from '../careerTypes';
 
 const LEGACY_KEYS = ['three-stars-soccer-career-v3', 'three-stars-soccer-career-v2'];
 
@@ -159,7 +166,59 @@ export function migratePersistedCareerState(
 
   // Se o save aberto estiver fora de uma Janela de Transferências, limpa propostas externas antigas!
   if (merged.calendar && !isTransferWindowOpen(merged.calendar.week) && merged.marketOffers?.length) {
+    const removedIds = new Set(
+      merged.marketOffers.filter((o) => o.offerType !== 'RENEWAL').map((o) => o.id),
+    );
     merged.marketOffers = merged.marketOffers.filter((o) => o.offerType === 'RENEWAL');
+    merged.feed = (merged.feed ?? []).map((ev) =>
+      ev.offerId && removedIds.has(ev.offerId) ? { ...ev, offerOutcome: 'EXPIRED' } : ev,
+    );
+  } else if (merged.calendar && merged.marketOffers?.length) {
+    // Backfill de prazo e e-mail individual para propostas ativas de saves anteriores
+    const nowAbs = toAbsoluteSeasonDay(merged.calendar.week, merged.calendar.day);
+    const winEndAbs = getWindowEndAbsDay(merged.calendar.week);
+    const fallbackExp = fromAbsoluteSeasonDay(Math.min(winEndAbs, nowAbs + 9));
+
+    merged.marketOffers = merged.marketOffers.map((o) => ({
+      ...o,
+      createdWeek: o.createdWeek ?? merged.calendar.week,
+      createdDay: o.createdDay ?? merged.calendar.day,
+      expiresWeek: o.expiresWeek ?? fallbackExp.week,
+      expiresDay: o.expiresDay ?? fallbackExp.day,
+      responseStatus: o.responseStatus ?? 'NEW',
+      stalledCount: o.stalledCount ?? 0,
+    }));
+
+    const existingOfferEmails = new Set((merged.feed ?? []).map((ev) => ev.offerId).filter(Boolean));
+    const injectedEmails: FeedEvent[] = [];
+    for (const o of merged.marketOffers) {
+      if (!existingOfferEmails.has(o.id)) {
+        const c = getClubById(o.clubId);
+        injectedEmails.push({
+          id: `mail_${o.id}`,
+          week: o.createdWeek ?? merged.calendar.week,
+          day: o.createdDay ?? merged.calendar.day,
+          title:
+            o.offerType === 'RENEWAL'
+              ? `📩 Proposta de Renovação: ${c.name}`
+              : o.offerType === 'LOAN'
+                ? `📩 Proposta de Empréstimo: ${c.name}`
+                : `📩 Proposta de Transferência: ${c.name}`,
+          detail: `${
+            o.offerType === 'TRANSFER' && o.transferFee
+              ? `Compra de ${formatCompactMoney(o.transferFee)} • `
+              : ''
+          }Salário: ${formatMoney(o.monthlySalary)}/mês. Clique para abrir a carta oficial.`,
+          category: 'CONTRACT',
+          clubId: c.id,
+          offerId: o.id,
+          offerOutcome: o.responseStatus === 'STALLED' ? 'STALLED' : 'PENDING',
+        });
+      }
+    }
+    if (injectedEmails.length > 0) {
+      merged.feed = [...injectedEmails, ...(merged.feed ?? [])];
+    }
   }
 
   if ((!merged.currentSeasonStints || merged.currentSeasonStints.length === 0) && merged.contract && merged.worldSeason) {

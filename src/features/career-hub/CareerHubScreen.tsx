@@ -15,6 +15,7 @@ import { useNavigationStore } from '../../state/useNavigationStore';
 import { SeasonAwardsGalaModal } from './awards-gala/SeasonAwardsGalaModal';
 import { CompetitionsTab } from './competitions/CompetitionsTab';
 import { ContractsTab } from './contracts/ContractsTab';
+import { TransferOfferLetterModal } from './contracts/TransferOfferLetterModal';
 import { DashboardTab } from './dashboard/DashboardTab';
 import { HubHeaderAndNav } from './layout/HubHeaderAndNav';
 import { MatchDayModal } from './match-day/MatchDayModal';
@@ -154,6 +155,7 @@ export const CareerHubScreen: React.FC = () => {
 
       <MatchDayModal />
       <SeasonAwardsGalaModal />
+      <TransferOfferLetterModal />
     </div>
   );
 };

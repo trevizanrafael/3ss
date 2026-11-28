@@ -38,14 +38,20 @@ export const HubHeaderAndNav: React.FC = () => {
     marketOffers,
     galaModalOpen,
   } = useCareerStore();
-  const { activeTab, matchModalOpen, setActiveTab, cycleTab, setScreen } =
-    useNavigationStore();
+  const {
+    activeTab,
+    matchModalOpen,
+    activeOfferLetterId,
+    setActiveTab,
+    cycleTab,
+    setScreen,
+  } = useNavigationStore();
   const { muted, toggleMuted } = useUiSoundStore();
 
   // LB / RB do controle já disparam 'q' e 'e' via useGlobalGamepadController
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (matchModalOpen || galaModalOpen) return;
+      if (matchModalOpen || galaModalOpen || Boolean(activeOfferLetterId)) return;
       if (e.key === 'q' || e.key === 'Q') cycleTab(-1);
       if (e.key === 'e' || e.key === 'E') cycleTab(1);
       if (e.key === 'Escape') {
@@ -58,7 +64,7 @@ export const HubHeaderAndNav: React.FC = () => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeTab, cycleTab, matchModalOpen, setActiveTab, setScreen]);
+  }, [activeTab, activeOfferLetterId, cycleTab, galaModalOpen, matchModalOpen, setActiveTab, setScreen]);
 
   if (!player || !contract) return null;
   const club = getClubById(contract.clubId);

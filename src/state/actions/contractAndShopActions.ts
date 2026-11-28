@@ -2,9 +2,14 @@ import { getClubById } from '../../data/clubs';
 import { INITIAL_PERIOD_STATS } from '../../domains/awards/awardTypes';
 import {
   createSeasonContractGoal,
-  generateWindowTransferOffers,
   TransferMarketOffer,
 } from '../../domains/contracts/contractEngine';
+import {
+  fromAbsoluteSeasonDay,
+  getOfferDaysRemaining,
+  getWindowEndAbsDay,
+  toAbsoluteSeasonDay,
+} from '../../domains/contracts/fifa18TransferSystem';
 import { isTransferWindowOpen } from '../../domains/contracts/transferWindowAndValue';
 import {
   createInitialWorldSeason,
@@ -37,6 +42,11 @@ export function buildSignYouthPatch(state: CareerState, offer: YouthAcademyOffer
       seasonGoal: createSeasonContractGoal(state.player, 'PRO', offer.monthlyAllowance, offer.role),
       transferStatus: 'UNLISTED',
       lastManagerNoticeWeek: 0,
+      windowKey: '2026_SUMMER_START',
+      windowOffersCount: 0,
+      windowOfferedClubIds: [],
+      nextOfferReadyAbsDay: 18, // Só após estrear nas primeiras semanas
+      renewalOfferedInWindow: false,
     },
     youthState: null,
     transitionProposals: [],
@@ -62,12 +72,16 @@ export function buildSignYouthPatch(state: CareerState, offer: YouthAcademyOffer
     galaModalOpen: false,
     lastMatchResult: null,
     feed: [
-      makeEvent(
-        1,
-        `Contrato Profissional Assinado com ${club.name}!`,
-        `Apresentado ao elenco principal como ${offer.role} com salário de ${formatMoney(offer.monthlyAllowance)}/mês.`,
-        'CONTRACT',
-      ),
+      {
+        ...makeEvent(
+          1,
+          `Contrato Profissional Assinado com ${club.name}!`,
+          `Apresentado ao elenco principal como ${offer.role} com salário de ${formatMoney(offer.monthlyAllowance)}/mês.`,
+          'CONTRACT',
+        ),
+        day: 1,
+        clubId: club.id,
+      },
     ],
   };
 }
@@ -119,38 +133,47 @@ export function buildYouthTransitionPatch(
     youthState: null,
     transitionProposals: [],
     feed: [
-      makeEvent(
-        state.calendar.week,
-        stage === 'LOAN'
-          ? `Emprestado ao ${targetClub.name} como Titular!`
-          : `Promovido ao Profissional do ${targetClub.name}!`,
-        `Novo salário: ${formatMoney(proposal.monthlySalary)}/mês.`,
-        'CONTRACT',
-      ),
+      {
+        ...makeEvent(
+          state.calendar.week,
+          stage === 'LOAN'
+            ? `Emprestado ao ${targetClub.name} como Titular!`
+            : `Promovido ao Profissional do ${targetClub.name}!`,
+          `Novo salário: ${formatMoney(proposal.monthlySalary)}/mês.`,
+          'CONTRACT',
+        ),
+        day: state.calendar.day,
+        clubId: targetClub.id,
+      },
       ...state.feed,
     ],
   };
 }
 
+/**
+ * APROVAR PROPOSTA (Accept Offer — Estilo FIFA 18)
+ */
 export function buildMarketSignPatch(
   state: CareerState,
   offer: TransferMarketOffer,
 ): Partial<CareerState> {
   if (!state.player || !state.contract) return {};
 
-  // Regra estrita: transferências e empréstimos SÓ podem ser concluídos com a Janela Aberta!
   if (
     (offer.offerType === 'TRANSFER' || offer.offerType === 'LOAN') &&
     !isTransferWindowOpen(state.calendar.week)
   ) {
     return {
       feed: [
-        makeEvent(
-          state.calendar.week,
-          'Janela de Transferências Fechada',
-          'Transferências e empréstimos só podem ser assinados durante os períodos de janela aberta.',
-          'CONTRACT',
-        ),
+        {
+          ...makeEvent(
+            state.calendar.week,
+            'Janela de Transferências Fechada',
+            'Transferências e empréstimos só podem ser concluídos durante períodos de janela aberta.',
+            'CONTRACT',
+          ),
+          day: state.calendar.day,
+        },
         ...state.feed,
       ],
     };
@@ -162,6 +185,10 @@ export function buildMarketSignPatch(
   // 1. RENOVAÇÃO DE VÍNCULO COM O CLUBE ATUAL
   if (offer.offerType === 'RENEWAL') {
     const prevGoal = state.contract.seasonGoal;
+    const updatedFeed = state.feed.map((ev) =>
+      ev.offerId === offer.id ? { ...ev, offerOutcome: 'ACCEPTED' as const } : ev,
+    );
+
     return {
       bankBalance: state.bankBalance + signingBonus,
       contract: {
@@ -171,6 +198,7 @@ export function buildMarketSignPatch(
         seasonsRemaining: offer.years,
         goalBonusPerContribution: offer.goalBonus,
         transferStatus: 'UNLISTED',
+        renewalOfferedInWindow: true,
         seasonGoal: {
           ...prevGoal,
           rewardAmount: Math.max(prevGoal.rewardAmount, offer.monthlySalary * 3),
@@ -181,15 +209,16 @@ export function buildMarketSignPatch(
         {
           ...makeEvent(
             state.calendar.week,
-            `Contrato Renovado com o ${club.name}!`,
+            `✓ Contrato Renovado com o ${club.name}!`,
             `Novo salário: ${formatMoney(offer.monthlySalary)}/mês por ${offer.years} anos${
               signingBonus > 0 ? ` • Luvas de ${formatMoney(signingBonus)} creditadas!` : '.'
             }`,
             'CONTRACT',
           ),
+          day: state.calendar.day,
           clubId: club.id,
         },
-        ...state.feed,
+        ...updatedFeed,
       ],
     };
   }
@@ -220,9 +249,18 @@ export function buildMarketSignPatch(
       ? state.contract.parentClubId ?? state.contract.clubId
       : undefined;
 
+  const otherOpenIds = new Set(
+    state.marketOffers.filter((o) => o.id !== offer.id).map((o) => o.id),
+  );
+  const updatedFeed = state.feed.map((ev) => {
+    if (ev.offerId === offer.id) return { ...ev, offerOutcome: 'ACCEPTED' as const };
+    if (ev.offerId && otherOpenIds.has(ev.offerId)) return { ...ev, offerOutcome: 'EXPIRED' as const };
+    return ev;
+  });
+
   const feeText =
     offer.offerType === 'TRANSFER' && offer.transferFee
-      ? `Taxa paga ao ex-clube: ${formatCompactMoney(offer.transferFee)} • `
+      ? `Transferência fechada por ${formatCompactMoney(offer.transferFee)} • `
       : '';
 
   return {
@@ -238,6 +276,11 @@ export function buildMarketSignPatch(
       seasonGoal: createSeasonContractGoal(state.player, nextStage, offer.monthlySalary, offer.role),
       transferStatus: 'UNLISTED',
       lastManagerNoticeWeek: state.calendar.week,
+      windowKey: state.contract.windowKey,
+      // Após se transferir na janela, não recebe novas propostas no mesmo período
+      windowOffersCount: 99,
+      windowOfferedClubIds: [offer.clubId],
+      renewalOfferedInWindow: true,
     },
     currentSeasonStints: nextStints,
     marketOffers: [],
@@ -246,17 +289,110 @@ export function buildMarketSignPatch(
         ...makeEvent(
           state.calendar.week,
           offer.offerType === 'LOAN'
-            ? `Emprestado ao ${club.name} por 1 temporada!`
-            : `Transferência Oficial: Novo Reforço do ${club.name}!`,
+            ? `✓ Empréstimo Assinado: Novo Titular do ${club.name}!`
+            : `✓ Transferência Concluída: Novo Reforço do ${club.name}!`,
           `${feeText}Salário: ${formatMoney(offer.monthlySalary)}/mês${
             signingBonus > 0 ? ` • Luvas: ${formatMoney(signingBonus)}` : ''
           }.`,
           'CONTRACT',
         ),
+        day: state.calendar.day,
         clubId: club.id,
       },
-      ...state.feed,
+      ...updatedFeed,
     ],
+  };
+}
+
+/**
+ * REJEITAR PROPOSTA (Reject Offer — Estilo FIFA 18)
+ */
+export function buildRejectMarketProposalPatch(
+  state: CareerState,
+  offerId: string,
+): { patch: Partial<CareerState>; ok: boolean; message: string } {
+  const target = state.marketOffers.find((o) => o.id === offerId);
+  if (!target) {
+    return { patch: {}, ok: false, message: 'Proposta já encerrada.' };
+  }
+  const club = getClubById(target.clubId);
+  const updatedFeed = state.feed.map((ev) =>
+    ev.offerId === offerId ? { ...ev, offerOutcome: 'REJECTED' as const } : ev,
+  );
+
+  return {
+    ok: true,
+    message: `Proposta do ${club.name} recusada oficialmente.`,
+    patch: {
+      marketOffers: state.marketOffers.filter((o) => o.id !== offerId),
+      feed: [
+        {
+          ...makeEvent(
+            state.calendar.week,
+            `✕ Proposta Recusada: ${club.name}`,
+            `Você agradeceu o interesse da diretoria do ${club.shortName} e encerrou as conversas.`,
+            'CONTRACT',
+          ),
+          day: state.calendar.day,
+          clubId: club.id,
+        },
+        ...updatedFeed,
+      ],
+    },
+  };
+}
+
+/**
+ * PENSAR / ADIAR RESPOSTA (Stall Offer — Estilo FIFA 18)
+ * Mantém a carta ativa na Caixa de Entrada e dá ~9–10 dias de fôlego (limitado ao fim da janela)
+ * para você avançar o calendário e ver se chega outra proposta do seu nível!
+ */
+export function buildStallMarketProposalPatch(
+  state: CareerState,
+  offerId: string,
+): { patch: Partial<CareerState>; ok: boolean; message: string } {
+  const target = state.marketOffers.find((o) => o.id === offerId);
+  if (!target) {
+    return { patch: {}, ok: false, message: 'Proposta não encontrada.' };
+  }
+
+  const club = getClubById(target.clubId);
+  const nowAbs = toAbsoluteSeasonDay(state.calendar.week, state.calendar.day);
+  const winEndAbs = getWindowEndAbsDay(state.calendar.week);
+  const prevStalls = target.stalledCount ?? 0;
+
+  let nextExpWeek = target.expiresWeek ?? state.calendar.week + 1;
+  let nextExpDay = target.expiresDay ?? 7;
+
+  // Na 1ª vez que pede tempo para pensar, garante fôlego de até 10 dias (ou até o fechamento da janela)
+  if (prevStalls === 0) {
+    const currExpAbs = toAbsoluteSeasonDay(nextExpWeek, nextExpDay);
+    const boostedAbs = Math.min(winEndAbs, Math.max(currExpAbs, nowAbs + 10));
+    const reb = fromAbsoluteSeasonDay(boostedAbs);
+    nextExpWeek = reb.week;
+    nextExpDay = reb.day;
+  }
+
+  const updatedOffer: TransferMarketOffer = {
+    ...target,
+    responseStatus: 'STALLED',
+    stalledCount: prevStalls + 1,
+    expiresWeek: nextExpWeek,
+    expiresDay: nextExpDay,
+  };
+
+  const daysLeft = getOfferDaysRemaining(updatedOffer, state.calendar);
+  const updatedFeed = state.feed.map((ev) =>
+    ev.offerId === offerId ? { ...ev, offerOutcome: 'STALLED' as const } : ev,
+  );
+
+  return {
+    ok: true,
+    message: `Você pediu tempo para pensar ao ${club.shortName} (${daysLeft} dia(s) restantes antes de retirarem a oferta).`,
+    patch: {
+      marketOffers: state.marketOffers.map((o) => (o.id === offerId ? updatedOffer : o)),
+      feed: updatedFeed,
+    },
   };
 }
 
@@ -267,7 +403,7 @@ export function buildManagerTransferRequestPatch(
   state: CareerState,
   kind: 'TRANSFER' | 'LOAN',
 ): { patch: Partial<CareerState>; ok: boolean; message: string } {
-  const { player, contract, calendar, worldSeason, agentId, awardPrestigeBoost, feed } = state;
+  const { player, contract, calendar, feed } = state;
   if (!player || !contract) {
     return { patch: {}, ok: false, message: 'Sem contrato ativo.' };
   }
@@ -282,7 +418,6 @@ export function buildManagerTransferRequestPatch(
     };
   }
 
-  // No FIFA 18, se você é Estrela absoluta do time (OVR bem acima do elenco) e pede empréstimo, o técnico nega!
   if (kind === 'LOAN' && (contract.role === 'ESTRELA' || player.overall >= club.squadAvgOvr + 4)) {
     const msg = `Treinador do ${club.shortName} negou: você é peça importante demais para sair por empréstimo.`;
     return {
@@ -297,6 +432,7 @@ export function buildManagerTransferRequestPatch(
               'Você é peça fundamental do elenco principal; não vamos liberá-lo por empréstimo.',
               'CONTRACT',
             ),
+            day: calendar.day,
             clubId: club.id,
           },
           ...feed,
@@ -306,37 +442,28 @@ export function buildManagerTransferRequestPatch(
   }
 
   const nextStatus = kind === 'LOAN' ? 'LOAN_LISTED' : 'TRANSFER_LISTED';
+  const windowOpen = isTransferWindowOpen(calendar.week);
+  const nowAbs = toAbsoluteSeasonDay(calendar.week, calendar.day);
+
+  // Em vez de despejar várias ofertas instantâneas, agenda o 1º e-mail oficial para os próximos 1–2 dias!
   const nextContract = {
     ...contract,
     transferStatus: nextStatus as 'LOAN_LISTED' | 'TRANSFER_LISTED',
+    nextOfferReadyAbsDay: windowOpen ? nowAbs + 1 : contract.nextOfferReadyAbsDay,
   };
-
-  const windowOpen = isTransferWindowOpen(calendar.week);
-  const clubLg = findClubLeagueIdInWorld(worldSeason, contract.clubId);
-  const generatedNow = windowOpen
-    ? generateWindowTransferOffers(
-        player,
-        nextContract,
-        agentId,
-        awardPrestigeBoost,
-        calendar.week,
-        clubLg,
-      )
-    : state.marketOffers;
 
   const statusText = kind === 'LOAN' ? 'Lista de Empréstimos' : 'Lista de Transferências';
   const replyDetail = windowOpen
-    ? `Você foi incluído na ${statusText} e já há ${generatedNow.length} proposta(s) na janela aberta!`
-    : `Você foi incluído na ${statusText}. As propostas chegarão assim que a Janela de Transferências abrir!`;
+    ? `Você foi colocado na ${statusText}. Avance os dias para receber e-mails de clubes do seu nível na Caixa de Entrada!`
+    : `Você foi incluído na ${statusText}. Os e-mails com propostas chegarão quando a Janela de Transferências abrir!`;
 
   return {
     ok: true,
     message: windowOpen
-      ? `Incluído na ${statusText}! Propostas disponíveis na janela aberta.`
-      : `Incluído na ${statusText}! Aguarde a abertura da janela (barra azul no calendário).`,
+      ? `Na ${statusText}! Avance o calendário para receber e-mails de clubes interessados.`
+      : `Na ${statusText}! Aguarde a abertura da próxima janela (barra azul no calendário).`,
     patch: {
       contract: nextContract,
-      marketOffers: generatedNow,
       feed: [
         {
           ...makeEvent(
@@ -345,6 +472,7 @@ export function buildManagerTransferRequestPatch(
             replyDetail,
             'CONTRACT',
           ),
+          day: calendar.day,
           clubId: club.id,
         },
         ...feed,
@@ -360,6 +488,13 @@ export function buildWithdrawTransferRequestPatch(state: CareerState): {
 } {
   if (!state.contract) return { patch: {}, ok: false, message: 'Sem contrato ativo.' };
   const club = getClubById(state.contract.clubId);
+  const externalIds = new Set(
+    state.marketOffers.filter((o) => o.offerType !== 'RENEWAL').map((o) => o.id),
+  );
+  const updatedFeed = state.feed.map((ev) =>
+    ev.offerId && externalIds.has(ev.offerId) ? { ...ev, offerOutcome: 'REJECTED' as const } : ev,
+  );
+
   return {
     ok: true,
     message: 'Seu nome foi retirado da lista de transferências/empréstimos.',
@@ -377,9 +512,10 @@ export function buildWithdrawTransferRequestPatch(state: CareerState): {
             'Ficamos felizes que você decidiu focar no clube e retirar seu pedido de saída.',
             'CONTRACT',
           ),
+          day: state.calendar.day,
           clubId: club.id,
         },
-        ...state.feed,
+        ...updatedFeed,
       ],
     },
   };

@@ -30,7 +30,15 @@ export interface ActiveContract {
   seasonGoal: ContractGoal;
   transferStatus?: TransferListStatus;
   lastManagerNoticeWeek?: number;
+  // Controle de cadência estilo FIFA 18 (máx. 3–4 propostas escalonadas por janela):
+  windowKey?: string;
+  windowOffersCount?: number;
+  windowOfferedClubIds?: string[];
+  nextOfferReadyAbsDay?: number;
+  renewalOfferedInWindow?: boolean;
 }
+
+export type OfferResponseStatus = 'NEW' | 'STALLED';
 
 export interface TransferMarketOffer {
   id: string;
@@ -40,10 +48,16 @@ export interface TransferMarketOffer {
   monthlySalary: number;
   years: number;
   goalBonus: number;
-  transferFee?: number; // Valor de compra pago ao clube atual (baseado no Valor de Mercado)
+  transferFee?: number; // Valor de compra acordado com o clube atual
   signingBonus?: number; // Luvas pagas direto na conta do jogador ao assinar
-  reasonTag?: string; // Ex: "DESTAQUE ACIMA DA META", "LISTA DE EMPRÉSTIMOS", "PEDIDO DE TRANSFERÊNCIA"
+  reasonTag?: string;
   headline: string;
+  createdWeek?: number;
+  createdDay?: number;
+  expiresWeek?: number;
+  expiresDay?: number;
+  responseStatus?: OfferResponseStatus;
+  stalledCount?: number;
 }
 
 export function createSeasonContractGoal(
@@ -63,7 +77,10 @@ export function createSeasonContractGoal(
           : 0.6;
 
   if (sector === 'ATK') {
-    const rawTarget = stage === 'YOUTH' ? 6 : Math.round((10 + Math.max(0, player.overall - 68) * 0.45) * roleScale);
+    const rawTarget =
+      stage === 'YOUTH'
+        ? 6
+        : Math.round((10 + Math.max(0, player.overall - 68) * 0.45) * roleScale);
     const target = Math.max(5, rawTarget);
     return {
       label: `Marcar ${target} gols na temporada`,
@@ -74,7 +91,10 @@ export function createSeasonContractGoal(
     };
   }
   if (sector === 'MID') {
-    const rawTarget = stage === 'YOUTH' ? 6 : Math.round((9 + Math.max(0, player.overall - 68) * 0.4) * roleScale);
+    const rawTarget =
+      stage === 'YOUTH'
+        ? 6
+        : Math.round((9 + Math.max(0, player.overall - 68) * 0.4) * roleScale);
     const target = Math.max(5, rawTarget);
     return {
       label: `Somar ${target} participações em gol (G+A)`,
@@ -103,15 +123,18 @@ export function computeFairMonthlySalary(
 ): number {
   const isEuroTop = LEAGUES[targetLeagueId]?.continentalPrimary === 'CHAMPIONS_LEAGUE';
   const div2Factor = LEAGUES[targetLeagueId]?.division === 2 ? 0.68 : 1.0;
-  const ovrBase = Math.max(6500, Math.pow(Math.max(1, player.overall - 48), 1.68) * (isEuroTop ? 460 : 250));
+  const ovrBase = Math.max(
+    6500,
+    Math.pow(Math.max(1, player.overall - 48), 1.68) * (isEuroTop ? 460 : 250),
+  );
   const agentMult = 1 + agentBonusPct / 100 + Math.min(0.32, awardPrestigeBoost * 0.03);
   const formMult = exceedingMeta ? 1.18 : 1.0;
   return Math.round((ovrBase * div2Factor * agentMult * formMult) / 500) * 500;
 }
 
 /**
- * Gera propostas realistas APENAS quando a Janela de Transferências está ABERTA,
- * guiadas pelo sistema de Metas, Valor de Mercado e Lista de Transferência/Empréstimo do FIFA 18!
+ * Fallback utilitário compatível (usado apenas se algum fluxo legado pedir lote).
+ * O fluxo principal diário usa `stepDailyTransferWindowInbox` em `fifa18TransferSystem.ts`.
  */
 export function generateWindowTransferOffers(
   player: CareerPlayer,
@@ -135,145 +158,50 @@ export function generateWindowTransferOffers(
 
   const status: TransferListStatus = currentContract.transferStatus ?? 'UNLISTED';
   const exceeding = standing.tier === 'EXCEEDING';
-  const belowMeta = standing.tier === 'BELOW_META';
   const unlockedAbroad =
-    agent.unlocksForeignOffers || awardPrestigeBoost >= 3 || player.overall >= 74 || exceeding;
+    agent.unlocksForeignOffers || awardPrestigeBoost >= 3 || player.overall >= 74;
 
-  const offers: TransferMarketOffer[] = [];
+  const minOvr = Math.max(58, player.overall - 3);
+  const maxOvr = player.overall + (exceeding ? 4 : 2);
 
-  // 1. RENOVAÇÃO DE CONTRATO: se você está bem na meta (ou no último ano de vínculo) e não está emprestado nem pediu p/ sair
-  if (
-    currentContract.stage === 'PRO' &&
-    status === 'UNLISTED' &&
-    !belowMeta &&
-    (exceeding || currentContract.seasonsRemaining <= 1 || currentWeek >= 39)
-  ) {
-    const fairSal = computeFairMonthlySalary(
+  const candidates = shuffleArray(
+    ALL_CLUBS.filter((c) => {
+      if (c.id === currentContract.clubId || c.id === currentContract.parentClubId) return false;
+      if (c.leagueId === 'CONMEBOL_POOL' || c.leagueId === 'UEFA_POOL') return false;
+      if (!unlockedAbroad && c.country !== currentClub.country) return false;
+      return c.squadAvgOvr >= minOvr && c.squadAvgOvr <= maxOvr;
+    }),
+  ).slice(0, status === 'UNLISTED' && !exceeding ? 1 : 2);
+
+  return candidates.map((club) => {
+    const gap = club.squadAvgOvr - player.overall;
+    const role: SquadRole =
+      gap <= -2 ? 'ESTRELA' : gap <= 2 ? 'TITULAR' : 'RESERVA';
+    const transferFee = Math.round((marketValue * (0.95 + Math.random() * 0.2)) / 50_000) * 50_000;
+    const monthlySalary = computeFairMonthlySalary(
       player,
-      activeLg,
+      club.leagueId,
       agent.salaryBonusPct,
       awardPrestigeBoost,
       exceeding,
     );
-    const newSal = Math.max(Math.round(currentContract.monthlySalary * 1.18), fairSal);
-    const signBonus = Math.round(newSal * (exceeding ? 2.5 : 1.5));
-    offers.push({
-      id: `renew_${currentClub.id}_${currentWeek}`,
-      clubId: currentClub.id,
-      offerType: 'RENEWAL',
-      role:
-        exceeding && player.overall >= currentClub.squadAvgOvr + 1
-          ? 'ESTRELA'
-          : player.overall >= currentClub.squadAvgOvr - 1
-            ? 'TITULAR'
-            : currentContract.role,
-      monthlySalary: newSal,
-      years: 3,
-      goalBonus: Math.round(newSal * 0.25),
-      signingBonus: signBonus,
-      reasonTag: exceeding ? 'VALORIZAÇÃO POR META BATIDA' : 'RENOVAÇÃO DE VÍNCULO',
-      headline: `${currentClub.name} propõe renovação salarial!`,
-    });
-  }
-
-  // 2. CASO LISTA DE EMPRÉSTIMO (ou Muito Abaixo da Meta): clubes menores/médios buscam você por EMPRÉSTIMO como TITULAR!
-  if (
-    currentContract.stage === 'PRO' &&
-    (status === 'LOAN_LISTED' || belowMeta)
-  ) {
-    const loanClubs = shuffleArray(
-      ALL_CLUBS.filter((c) => {
-        if (c.id === currentContract.clubId) return false;
-        if (c.leagueId === 'CONMEBOL_POOL' || c.leagueId === 'UEFA_POOL') return false;
-        if (!unlockedAbroad && c.country !== currentClub.country) return false;
-        return c.squadAvgOvr <= player.overall + 2 && c.squadAvgOvr >= player.overall - 8;
-      }),
-    ).slice(0, 3);
-
-    for (const lc of loanClubs) {
-      offers.push({
-        id: `loan_${lc.id}_${Math.random().toString(36).slice(2, 6)}`,
-        clubId: lc.id,
-        offerType: 'LOAN',
-        role: 'TITULAR',
-        monthlySalary: currentContract.monthlySalary,
-        years: 1,
-        goalBonus: currentContract.goalBonusPerContribution,
-        transferFee: 0,
-        signingBonus: Math.round(currentContract.monthlySalary * 0.5),
-        reasonTag:
-          status === 'LOAN_LISTED' && belowMeta
-            ? 'DISPONIBILIZADO PELO TREINADOR (ABAIXO DA META)'
-            : 'LISTA DE EMPRÉSTIMOS • MINUTAGEM DE TITULAR',
-        headline: `Empréstimo de 1 temporada como Titular no ${lc.name}`,
-      });
-    }
-  }
-
-  // 3. PROPOSTAS DE COMPRA DEFINITIVA (TRANSFER):
-  // Chegam se você está ACIMA DA META, se pediu TRANSFERÊNCIA (TRANSFER_LISTED), ou se já tem prestígio/contrato no fim!
-  const shouldReceiveTransferBids =
-    exceeding ||
-    status === 'TRANSFER_LISTED' ||
-    (status === 'UNLISTED' && !belowMeta && (currentContract.seasonsRemaining <= 1 || awardPrestigeBoost >= 3));
-
-  if (shouldReceiveTransferBids) {
-    const minOvr = exceeding
-      ? Math.max(64, Math.max(currentClub.squadAvgOvr - 1, player.overall - 2))
-      : Math.max(60, player.overall - 5);
-    const maxOvr = exceeding
-      ? player.overall + 8 + agent.stars * 2 + Math.min(4, awardPrestigeBoost)
-      : player.overall + 4 + agent.stars * 2;
-
-    const transferCount = exceeding ? 3 : 2;
-    const buyingClubs = shuffleArray(
-      ALL_CLUBS.filter((c) => {
-        if (c.id === currentContract.clubId || c.id === currentContract.parentClubId) return false;
-        if (c.leagueId === 'CONMEBOL_POOL' || c.leagueId === 'UEFA_POOL') return false;
-        if (!unlockedAbroad && c.country !== currentClub.country) return false;
-        return c.squadAvgOvr >= minOvr && c.squadAvgOvr <= maxOvr;
-      }),
-    ).slice(0, transferCount);
-
-    for (const club of buyingClubs) {
-      const gap = club.squadAvgOvr - player.overall;
-      const role: SquadRole =
-        gap <= -2 ? 'ESTRELA' : gap <= 3 ? 'TITULAR' : gap <= 7 ? 'RESERVA' : 'PROMESSA';
-      const feeFactor = exceeding
-        ? 1.08 + Math.random() * 0.24
-        : status === 'TRANSFER_LISTED'
-          ? 0.88 + Math.random() * 0.16
-          : 0.96 + Math.random() * 0.16;
-      const transferFee = Math.round((marketValue * feeFactor) / 50_000) * 50_000;
-      const monthlySalary = computeFairMonthlySalary(
-        player,
-        club.leagueId,
-        agent.salaryBonusPct,
-        awardPrestigeBoost,
-        exceeding,
-      );
-      const signingBonus = Math.round(monthlySalary * (exceeding ? 3.0 : 1.8));
-      const years = player.age >= 30 ? 2 : 3;
-
-      offers.push({
-        id: `mkt_${club.id}_${Math.random().toString(36).slice(2, 6)}`,
-        clubId: club.id,
-        offerType: 'TRANSFER',
-        role,
-        monthlySalary,
-        years,
-        goalBonus: Math.round(monthlySalary * 0.25),
-        transferFee,
-        signingBonus,
-        reasonTag: exceeding
-          ? 'INTERESSE POR DESEMPENHO ACIMA DA META'
-          : status === 'TRANSFER_LISTED'
-            ? 'PROPOSTA PELA LISTA DE TRANSFERÊNCIAS'
-            : 'SONDAGEM DE JANELA ABERTA',
-        headline: `${club.name} (${LEAGUES[club.leagueId].name}) ofereceu compra oficial!`,
-      });
-    }
-  }
-
-  return offers;
+    return {
+      id: `mkt_${club.id}_${Math.random().toString(36).slice(2, 6)}`,
+      clubId: club.id,
+      offerType: status === 'LOAN_LISTED' ? 'LOAN' : 'TRANSFER',
+      role: status === 'LOAN_LISTED' ? 'TITULAR' : role,
+      monthlySalary: status === 'LOAN_LISTED' ? currentContract.monthlySalary : monthlySalary,
+      years: status === 'LOAN_LISTED' ? 1 : player.age >= 30 ? 2 : 3,
+      goalBonus: Math.round(monthlySalary * 0.25),
+      transferFee: status === 'LOAN_LISTED' ? 0 : transferFee,
+      signingBonus: Math.round(monthlySalary * 1.8),
+      reasonTag: 'SONDAGEM DE CLUBE DO SEU NÍVEL',
+      headline: `${club.name} enviou proposta oficial!`,
+      createdWeek: currentWeek,
+      createdDay: 1,
+      expiresWeek: Math.min(43, currentWeek + 1),
+      expiresDay: 5,
+      responseStatus: 'NEW',
+    };
+  });
 }

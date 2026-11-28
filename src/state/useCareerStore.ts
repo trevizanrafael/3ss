@@ -19,7 +19,9 @@ import { computeNextDayState } from './actions/calendarActions';
 import {
   buildManagerTransferRequestPatch,
   buildMarketSignPatch,
+  buildRejectMarketProposalPatch,
   buildSignYouthPatch,
+  buildStallMarketProposalPatch,
   buildWithdrawTransferRequestPatch,
   buildYouthTransitionPatch,
 } from './actions/contractAndShopActions';
@@ -131,7 +133,7 @@ export const useCareerStore = create<CareerState>()(
                 : 'Barras dos 5 slots avançaram em velocidade máxima.',
               'TRAINING',
             ),
-            ...feed.slice(0, 29),
+            ...feed.slice(0, 35),
           ],
         });
       },
@@ -149,6 +151,18 @@ export const useCareerStore = create<CareerState>()(
       acceptYouthTransition: (proposal) => set(buildYouthTransitionPatch(get(), proposal)),
 
       acceptMarketProposal: (offer) => set(buildMarketSignPatch(get(), offer)),
+
+      rejectMarketProposal: (offerId) => {
+        const res = buildRejectMarketProposalPatch(get(), offerId);
+        if (Object.keys(res.patch).length > 0) set(res.patch);
+        return { ok: res.ok, message: res.message };
+      },
+
+      stallMarketProposal: (offerId) => {
+        const res = buildStallMarketProposalPatch(get(), offerId);
+        if (Object.keys(res.patch).length > 0) set(res.patch);
+        return { ok: res.ok, message: res.message };
+      },
 
       requestLoanOrOffersFromAgent: () => {
         const res = buildManagerTransferRequestPatch(get(), 'TRANSFER');

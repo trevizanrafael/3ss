@@ -19,13 +19,18 @@ import { YouthAcademyOffer } from '../domains/tryout/generateYouthOffers';
 import { YouthAcademyState, YouthTransitionProposal } from '../domains/youth-academy/youthModel';
 import { CalendarDate, StarRating } from '../shared/types/common';
 
+export type FeedOfferOutcome = 'PENDING' | 'STALLED' | 'ACCEPTED' | 'REJECTED' | 'EXPIRED';
+
 export interface FeedEvent {
   id: string;
   week: number;
+  day?: number;
   title: string;
   detail: string;
   category: 'INFO' | 'TRAINING' | 'MATCH' | 'CONTRACT' | 'AWARD';
   clubId?: string;
+  offerId?: string;
+  offerOutcome?: FeedOfferOutcome;
 }
 
 export interface CareerState {
@@ -76,6 +81,8 @@ export interface CareerState {
   ) => MatchPerformanceResult | null;
   acceptYouthTransition: (proposal: YouthTransitionProposal) => void;
   acceptMarketProposal: (offer: TransferMarketOffer) => void;
+  rejectMarketProposal: (offerId: string) => { ok: boolean; message: string };
+  stallMarketProposal: (offerId: string) => { ok: boolean; message: string };
   requestLoanOrOffersFromAgent: () => void;
   requestTransferFromManager: () => { ok: boolean; message: string };
   requestLoanFromManager: () => { ok: boolean; message: string };

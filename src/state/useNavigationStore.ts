@@ -22,6 +22,7 @@ interface NavigationState {
   screen: AppScreen;
   activeTab: HubTab;
   matchModalOpen: boolean;
+  activeOfferLetterId: string | null;
   requestedCompId: AnyCompetitionId | null;
   previewedSeasonCompId: AnyCompetitionId | null;
   setScreen: (screen: AppScreen) => void;
@@ -31,15 +32,17 @@ interface NavigationState {
   setPreviewedSeasonCompId: (compId: AnyCompetitionId | null) => void;
   cycleTab: (direction: -1 | 1) => void;
   setMatchModalOpen: (open: boolean) => void;
+  setActiveOfferLetterId: (offerId: string | null) => void;
 }
 
 export const useNavigationStore = create<NavigationState>((set, get) => ({
   screen: 'MAIN_MENU',
   activeTab: 'CENTRAL',
   matchModalOpen: false,
+  activeOfferLetterId: null,
   requestedCompId: null,
   previewedSeasonCompId: null,
-  setScreen: (screen) => set({ screen }),
+  setScreen: (screen) => set({ screen, activeOfferLetterId: null }),
   setActiveTab: (activeTab) => set({ activeTab }),
   openSeasonCompetition: (compId) =>
     set({ activeTab: 'TEMPORADA', requestedCompId: compId }),
@@ -51,4 +54,5 @@ export const useNavigationStore = create<NavigationState>((set, get) => ({
     set({ activeTab: HUB_TAB_ORDER[next] });
   },
   setMatchModalOpen: (matchModalOpen) => set({ matchModalOpen }),
+  setActiveOfferLetterId: (activeOfferLetterId) => set({ activeOfferLetterId }),
 }));

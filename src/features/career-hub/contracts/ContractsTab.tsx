@@ -2,12 +2,14 @@ import React, { useState } from 'react';
 import { AGENTS_CATALOG } from '../../../data/agents/catalog';
 import { getClubById } from '../../../data/clubs';
 import { LEAGUES } from '../../../data/leagues/leagues';
+import { getOfferDaysRemaining } from '../../../domains/contracts/fifa18TransferSystem';
 import {
   computePlayerMarketValue,
   evaluateManagerMetaStanding,
   getTransferWindowStatus,
 } from '../../../domains/contracts/transferWindowAndValue';
 import { findClubLeagueIdInWorld } from '../../../domains/season/worldSeasonEngine';
+import { playConfirmSfx } from '../../../shared/audio/uiSoundEngine';
 import { GamepadBadge } from '../../../shared/gamepad/GamepadBadge';
 import { ClubCrest } from '../../../shared/ui/ClubCrest';
 import { StarRatingBadge } from '../../../shared/ui/StarRatingBadge';
@@ -17,6 +19,7 @@ import {
   formatSquadRole,
 } from '../../../shared/utils/formatters';
 import { useCareerStore } from '../../../state/useCareerStore';
+import { useNavigationStore } from '../../../state/useNavigationStore';
 import { EquipmentTab } from '../equipment/EquipmentTab';
 
 type OfficeSection = 'CONTRATOS' | 'EMPRESARIO' | 'ESTRUTURA';
@@ -33,12 +36,12 @@ export const ContractsTab: React.FC = () => {
     transitionProposals,
     marketOffers,
     acceptYouthTransition,
-    acceptMarketProposal,
     requestTransferFromManager,
     requestLoanFromManager,
     withdrawTransferOrLoanRequest,
     hireAgentById,
   } = useCareerStore();
+  const { setActiveOfferLetterId } = useNavigationStore();
 
   const [section, setSection] = useState<OfficeSection>('CONTRATOS');
   const [notice, setNotice] = useState<string | null>(null);
@@ -370,8 +373,8 @@ export const ContractsTab: React.FC = () => {
 
                 {marketOffers.map((o) => {
                   const c = getClubById(o.clubId);
-                  const isExternal = o.offerType === 'TRANSFER' || o.offerType === 'LOAN';
-                  const canAccept = !isExternal || windowStatus.isOpen;
+                  const daysLeft = getOfferDaysRemaining(o, calendar);
+                  const isStalled = o.responseStatus === 'STALLED';
                   const typeBadge =
                     o.offerType === 'RENEWAL'
                       ? { label: 'RENOVAÇÃO DE CONTRATO', color: '#C8A45D' }
@@ -382,8 +385,12 @@ export const ContractsTab: React.FC = () => {
                   return (
                     <div
                       key={o.id}
+                      onClick={() => {
+                        playConfirmSfx();
+                        setActiveOfferLetterId(o.id);
+                      }}
                       style={{ borderLeftColor: typeBadge.color }}
-                      className="bg-[#0E0F12] border border-[#242730] border-l-[3px] p-4 flex flex-col justify-between gap-3"
+                      className="bg-[#0E0F12] hover:bg-[#141720] border border-[#242730] border-l-[3px] p-4 flex flex-col justify-between gap-3 cursor-pointer transition-colors"
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2 mb-2">
@@ -393,8 +400,14 @@ export const ContractsTab: React.FC = () => {
                           >
                             {typeBadge.label}
                           </span>
-                          <span className="text-[10px] uppercase tracking-wider text-[#9498A3]">
-                            {o.years} ANO(S)
+                          <span
+                            className={`px-1.5 py-0.5 font-condensed uppercase font-extrabold text-[10px] tracking-wider ${
+                              isStalled
+                                ? 'bg-[#C8A45D]/20 text-[#C8A45D]'
+                                : 'bg-[#38BDF8]/15 text-[#38BDF8]'
+                            }`}
+                          >
+                            {isStalled ? `PENSANDO • ${daysLeft}D` : `EXPIRA EM ${daysLeft}D`}
                           </span>
                         </div>
 
@@ -405,7 +418,7 @@ export const ContractsTab: React.FC = () => {
                               {c.name}
                             </div>
                             <div className="text-[10px] uppercase tracking-wider text-[#9498A3] truncate">
-                              {LEAGUES[c.leagueId].name} • {formatSquadRole(o.role)}
+                              {LEAGUES[c.leagueId].name} • ELENCO {c.squadAvgOvr} OVR • {formatSquadRole(o.role)}
                             </div>
                           </div>
                         </div>
@@ -413,7 +426,7 @@ export const ContractsTab: React.FC = () => {
                         <div className="mt-3 pt-2.5 border-t border-[#1D2029] space-y-1 text-xs uppercase">
                           {o.offerType === 'TRANSFER' && o.transferFee !== undefined && (
                             <div className="flex justify-between">
-                              <span className="text-[#9498A3]">VALOR DA COMPRA</span>
+                              <span className="text-[#9498A3]">VALOR DA TRANSFERÊNCIA</span>
                               <strong className="font-condensed text-sm text-[#38BDF8]">
                                 {formatCompactMoney(o.transferFee)}
                               </strong>
@@ -434,26 +447,20 @@ export const ContractsTab: React.FC = () => {
                             </div>
                           )}
                         </div>
-
-                        {o.reasonTag && (
-                          <div className="mt-2 text-[10px] uppercase tracking-wider text-[#565A65] truncate">
-                            {o.reasonTag}
-                          </div>
-                        )}
                       </div>
 
                       <button
                         type="button"
                         data-focusable="true"
-                        disabled={!canAccept}
-                        onClick={() => acceptMarketProposal(o)}
+                        data-focus-label="ABRIR CARTA DA PROPOSTA"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          playConfirmSfx();
+                          setActiveOfferLetterId(o.id);
+                        }}
                         className="console-btn-primary w-full py-2 text-sm cursor-pointer"
                       >
-                        {o.offerType === 'RENEWAL'
-                          ? 'RENOVAR VÍNCULO ›'
-                          : o.offerType === 'LOAN'
-                            ? 'ACEITAR EMPRÉSTIMO ›'
-                            : 'ACEITAR TRANSFERÊNCIA ›'}
+                        ABRIR CARTA DA PROPOSTA ›
                       </button>
                     </div>
                   );
